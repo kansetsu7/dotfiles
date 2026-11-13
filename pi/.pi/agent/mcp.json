@@ -11,8 +11,7 @@
         "ASANA_CLIENT_SECRET": "!gpg -dq $HOME/.config/credentials/asana-client-secret.env.gpg"
       },
       "description": "Asana tasks, projects, and comments",
-      "exposure": "deferred",
-      "enabled": false
+      "exposure": "deferred"
     },
     "bobi": {
       "url": "https://bobi.abagile.com/mcp"

@@ -19,5 +19,6 @@
     "~/.claude/commands"
   ],
   "doubleEscapeAction": "tree",
-  "hideThinkingBlock": false
+  "hideThinkingBlock": false,
+  "deviceId": "63d54392-c4bb-4d09-b175-15407f80425c"
 }
