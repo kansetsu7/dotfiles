@@ -86,6 +86,16 @@ uncertainty rather than suppressing the finding.
 - Changes that could break existing APIs or behavior
 - Modifications to public interfaces without deprecation
 - Assumptions about backward compatibility
+- Old-client skew: removing or rerouting an endpoint, response key, param, job
+  argument, or column while old clients may still be running (open browser tabs
+  with an old frontend build, queued jobs, pods mid rolling deploy). See the
+  version-skew step (Step 4b) in `cr-3-review`.
+- Fallback routing: when site- or variant-specific code moves out of a shared
+  action, the shared action still answers old callers, but with a different
+  response
+- Missing response keys becoming nil in the consumer and silently changing
+  behavior: wrong branch, wrong text, cleared state. Trace each one to the view
+  or side effect, not just the handler.
 
 ### 8. Testing
 
@@ -177,6 +187,15 @@ Group findings using these labels:
 🟢 **[nit]** - Nice to have, not blocking
 💡 **[suggestion]** - Alternative approach to consider
 
+**Severity rules:**
+
+- Severity is set by the worst effect, not the most likely one.
+- Showing a user the wrong legal, consent, disclosure, or confirmation text is
+  🟡 at least, even when the stored data is correct.
+- A severity-lowering claim ("short window", "rare", "data stays consistent",
+  "nobody calls this") must cite evidence (`file:line` or a config value).
+  Otherwise label it as an assumption, and it must not lower the severity.
+
 Format each finding:
 ```
 🔴 [blocking] [app/models/user.rb:42] SQL Injection: User input directly interpolated. Use `where(name: params[:name])` instead.
@@ -203,5 +222,7 @@ One sentence summary of the most important observation.
 - Explain the "why" behind each criticism
 - Suggest concrete improvements
 - Prioritize real issues over theoretical concerns
+- Once you find an issue in a category, list every instance of it before
+  writing the finding. The first example is rarely the worst.
 
 REMEMBER: DO NOT MODIFY THE CODE. ONLY PROVIDE FEEDBACK.

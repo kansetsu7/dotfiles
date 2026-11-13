@@ -92,6 +92,46 @@ Before reviewing, search for code made dead by this MR's changes:
 
 **Scope:** Only analyze methods/functions in files touched by the MR. Do not scan the entire codebase for pre-existing dead code.
 
+### Step 4b: Version-Skew Analysis
+
+**Trigger:** the diff changes or removes something that a separately loaded or
+already-running client depends on: a route, a controller response key, a request
+param, a job argument, a message payload, or a DB column the old code still
+reads. If nothing matches, write "No version-skew surface" in the review header
+and skip this step.
+
+Assume old clients keep running after the deploy: browser tabs with an old
+frontend build, queued jobs, pods mid rolling deploy, other services on the
+previous version.
+
+1. **List every client→server call that changed** in the diff: frontend URIs,
+   routes, job enqueues, message publishers. For each one, write down the OLD
+   call exactly as the old client makes it (from `git show <base>:<file>`).
+2. **Find what serves the old call after this MR:** the same action, a
+   different action (for example a shared or fallback controller that now has
+   no site branch), or 404 / unknown job.
+3. **Diff the responses.** Compare what the old client now gets with what it
+   got before: missing keys, extra keys, different status codes, different
+   error shapes.
+4. **Trace each missing or changed key** through the consumer to the point
+   where the user sees something or data is written: handler → app state →
+   view / side effect. Grep both key-case forms
+   (`any_full_allocation_fund` ↔ `any-full-allocation-fund`). Record what
+   happens when the value is nil (wrong branch, wrong text, cleared state).
+5. **Bound the lifetime of old clients, with evidence:** how assets load
+   (versioned bundle? reload-on-deploy check?), session timeout (and whether
+   it resets on each request), job retry window, deploy strategy.
+
+Build this table and use it in Step 6:
+
+| Old call | Now served by | Keys lost / changed | Consumer `file:line` | Effect |
+|---|---|---|---|---|
+
+Every row must reach a concrete effect. "Probably fine" is not allowed. Raise
+a Breaking Changes finding for any harmful row, put the full table in the
+finding, and set severity by the worst row (see the severity rules in
+`code-review-criteria`).
+
 ### Step 5: Documentation Analysis
 
 Run both checks; each produces findings that are merged into Step 6's output using the
@@ -132,7 +172,8 @@ branch-local equivalent and shares its policy-from-`docs/README.md` grounding.
 ### Step 6: Code Review & Merge
 
 Apply the review criteria defined in `~/.claude/skills/code-review-criteria/SKILL.md`,
-folding in the documentation findings from Step 5.
+folding in the version-skew findings from Step 4b and the documentation findings
+from Step 5.
 
 **Merging with reviewer feedback** (if `.claude/reviewer-feedback.md` exists):
 
