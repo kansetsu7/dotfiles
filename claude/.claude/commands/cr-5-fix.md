@@ -118,8 +118,13 @@ Approach). On top of it:
   mid-flight, grep the plan for references to it (`#N`), fix the Skipped table,
   the group preambles, the Design Decisions section and any side-effect notes
   that cited it — other items are often skipped *because of* that item
-- **Rewriting local history is fine** while the branch is unpushed: if an
-  abandoned item already landed, rewrite it out rather than adding a revert
-  commit, and keep a temporary backup ref while doing so
+- **Never rewrite the MR author's commits.** The user is the reviewer; every
+  fix is a new commit on top. When a fix means undoing or deferring an
+  author's change (e.g. shipping it in a later release), `git revert` it on
+  this branch, and put the revert-of-the-revert on a follow-up branch.
+  Never drop, reorder, or amend author commits, even if the branch is unpushed
+- **Rewriting is fine only for commits made in this fix run** that are still
+  unpushed: if an abandoned item already landed, rewrite it out rather than
+  adding a revert commit, and keep a temporary backup ref while doing so
 - **Cascading fixes**: if the plan says an item resolves others, tick their
   todos too and say so in the report

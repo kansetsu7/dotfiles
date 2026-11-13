@@ -8,6 +8,11 @@ agent: general-purpose
 
 Perform a comprehensive code review workflow on the current branch changes.
 
+**Role:** The user is the reviewer, not the author. The branch's commits
+belong to the MR author and must not be rewritten (no rebase, reset, amend,
+drop, or reorder). Any follow-up change — including undoing an author's
+commit — is a new commit on top (use `git revert` where applicable).
+
 ## Arguments
 
 - `$ARGUMENTS`: Base branch to compare against (default: `master`)

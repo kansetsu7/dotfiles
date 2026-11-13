@@ -146,6 +146,12 @@ Run `/cr-5-fix` to execute the plan.
 ## Important Notes
 
 - Do NOT implement any fixes - this is planning only
+- **Plan fixes as new commits on top of the author's commits.** The user is
+  the reviewer and cannot rewrite the MR author's history. If an item needs
+  an author's change undone or deferred (e.g. split into a later release),
+  plan it as a `git revert` on this branch plus a follow-up branch that
+  reverts the revert. Never plan to drop, reorder, squash, or amend author
+  commits
 - Read actual code to assess complexity, don't guess from the review alone
 - Be honest about items that need design discussion rather than forcing a simple fix
 - If an item's Notes contain questions, include those in the Design Decisions section

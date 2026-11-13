@@ -25,6 +25,10 @@ skill for a structured problem-solving workflow instead of retrying blindly.
 ## Working defaults
 
 - **Never commit or push unless explicitly asked.** Make the edits and stop.
+- **Never rewrite history you don't own.** Don't rebase, reset, amend,
+  drop, or squash commits that are pushed or authored by someone else
+  — undo them with `git revert` or new commits instead. If rewriting
+  seems cleaner, propose it and ask first.
 - **Match surrounding conventions** — mimic existing style, naming, and
   structure over imposing your own.
 - **Verify before declaring done** — run the relevant tests / lint / build via
