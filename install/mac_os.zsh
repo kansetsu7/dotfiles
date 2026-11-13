@@ -2,7 +2,7 @@
 
 echo 'You are in Mac OS...'
 echo 'Install developer tools in general'
-brew install stow asdf fzf nvim git tig tmux httpie htop bat zoxide eza ripgrep wget gnu-sed gnu-time fd duf docker coreutils diff-so-fancy git-delta pandoc
+brew install stow node yarn fzf nvim git tig tmux httpie htop bat zoxide eza ripgrep wget gnu-sed gnu-time fd duf docker coreutils diff-so-fancy git-delta pandoc
 brew install jesseduffield/lazydocker/lazydocker
 brew install jq yq
 brew install socat pngpaste  # clipboard image bridge into docker dev
@@ -22,7 +22,7 @@ mkdir -p -m 700 $HOME/.gnupg $HOME/.claude
 
 cd ~/.dotfiles
 
-stow --verbose asdf \
+stow --verbose \
   git \
   nvim \
   postgres \
@@ -41,12 +41,6 @@ stow --verbose asdf \
 ln -sf configs/mac/config.yml $HOME/.config/lazydocker/config.yml
 
 # TODO: softlink lazygit config to $HOME/Library/Application\ Support/lazygit/config.yml
-
-echo "starting asdf plugins installation..."
-cat ~/.tool-versions | cut -d' ' -f1 | grep "^[^\#]" | xargs -I{} asdf plugin add {}
-
-echo "starting asdf installation..."
-asdf install
 
 # https://github.com/tmux-plugins/tpm
 if [[ ! -d $HOME/.config/tmux/plugins/tpm ]]; then
