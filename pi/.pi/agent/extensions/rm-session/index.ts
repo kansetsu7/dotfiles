@@ -74,6 +74,36 @@ const FORCE_FLAGS = new Set(["-f", "--force", "-y", "--yes"]);
 const QUIT_FLAGS = new Set(["-q", "--quit", "--exit"]);
 const RESET_FLAGS = new Set(["-r", "--reset", "--keep-open"]);
 
+const COMPLETIONS = [
+	{ flag: "--quit", description: "Delete the history file and exit pi", mode: "quit" },
+	{ flag: "--reset", description: "Clear the history and stay, keeping the name", mode: "reset" },
+	{ flag: "--force", description: "Skip the confirmation dialog" },
+] as const;
+
+/**
+ * pi hands over the whole argument text and replaces all of it with the chosen
+ * `value`, so only the last word is completed and everything before it is kept.
+ * Flags already given, and the opposite mode once one is chosen, are not offered.
+ */
+function completeArgs(
+	prefix: string,
+): { value: string; label: string; description: string }[] | null {
+	const last = /\S*$/.exec(prefix)?.[0] ?? "";
+	const head = prefix.slice(0, prefix.length - last.length);
+	const given = head.split(/\s+/).filter(Boolean);
+	const modeChosen = given.some((flag) => QUIT_FLAGS.has(flag) || RESET_FLAGS.has(flag));
+	const forced = given.some((flag) => FORCE_FLAGS.has(flag));
+	const items = COMPLETIONS.filter((c) => {
+		if (!c.flag.startsWith(last)) return false;
+		return "mode" in c ? !modeChosen : !forced;
+	}).map((c) => ({
+		value: `${head}${c.flag}`,
+		label: c.flag,
+		description: "mode" in c && c.mode === MODE ? `${c.description} (default)` : c.description,
+	}));
+	return items.length > 0 ? items : null;
+}
+
 /**
  * `pi.events` channel shared with force-session-name: a name pi already knows,
  * so its pre-switch prompt can be skipped for this one switch instead of asking
@@ -216,6 +246,7 @@ export default function rmSession(pi: ExtensionAPI): void {
 			MODE === "quit"
 				? "Delete this session's history file and quit pi (--reset to stay)"
 				: "Clear this session's history, keeping its name (--quit to exit instead)",
+		getArgumentCompletions: completeArgs,
 		handler: async (args, ctx) => {
 			const flags = args.trim().split(/\s+/).filter(Boolean);
 			const forced = flags.some((flag) => FORCE_FLAGS.has(flag));

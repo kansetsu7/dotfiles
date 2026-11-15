@@ -38,6 +38,7 @@ Two ways a session outlives its usefulness:
 | `/rm-session` | Confirm → new empty session, same name → old history file removed |
 | `/rm-session --quit` | Confirm → pi quits → history file removed (also `-q`, `--exit`) |
 | `/rm-session --force` | Same as either, without the dialog (also `-f`, `-y`, `--yes`) |
+| `/rm-session <Tab>` | Completes `--quit`, `--reset`, `--force`; the configured default mode is marked, and flags already given (or the other mode) are not offered again |
 | Dialog declined | Nothing at all: no switch, no quit, no delete |
 | Unnamed session | Resets anyway; there is simply no name to carry over |
 | Ephemeral session (`--no-session`) | Reset still clears the in-memory history; `--quit` warns and no-ops |

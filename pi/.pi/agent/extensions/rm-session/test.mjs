@@ -337,6 +337,37 @@ for (const reason of ["new", "resume", "fork"]) {
 	check("missing file: deleting again is a no-op", !existsSync(sessionFile));
 }
 
+// 17. argument completion: the whole argument text is replaced by `value`
+{
+	const { state } = await setup();
+	const complete = state.commands["rm-session"].getArgumentCompletions;
+	const labels = (prefix) => (complete(prefix) ?? []).map((item) => item.label);
+	check("complete: empty offers every flag", labels("").join() === "--quit,--reset,--force");
+	check("complete: filters by prefix", labels("--q").join() === "--quit");
+	check("complete: no match is null", complete("--nope") === null);
+	check(
+		"complete: earlier words are kept in the value",
+		complete("--quit  --f")?.[0]?.value === "--quit  --force",
+	);
+	check("complete: one mode excludes the other", labels("--quit ").join() === "--force");
+	check("complete: short aliases count as given", labels("-y ").join() === "--quit,--reset");
+	check("complete: nothing left after mode and force", complete("-q -f ") === null);
+	check(
+		"complete: the default mode is marked",
+		/\(default\)$/.test(complete("--r")?.[0]?.description ?? "") &&
+			!/\(default\)/.test(complete("--q")?.[0]?.description ?? ""),
+	);
+
+	process.env.PI_RM_SESSION_MODE = "quit";
+	const quitMode = await setup();
+	const completeQuit = quitMode.state.commands["rm-session"].getArgumentCompletions;
+	check(
+		"complete: default follows PI_RM_SESSION_MODE",
+		/\(default\)$/.test(completeQuit("--q")?.[0]?.description ?? ""),
+	);
+	delete process.env.PI_RM_SESSION_MODE;
+}
+
 // 16. end to end with the real force-session-name on one shared bus: the
 //     handoff channel must match on both sides, or its prompt would fire
 {
