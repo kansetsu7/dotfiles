@@ -27,6 +27,10 @@
  *    so `/name`, `/resume`, `/quit` etc. still work.
  *  - Forks always prompt even though `getSessionName()` is non-empty, because
  *    that name came from the parent branch.
+ *  - Copy-forks (`pi --fork`, or the "Fork" pi offers when a session's folder
+ *    is gone) reach `session_start` as `startup` / `resume`, never `fork`. They
+ *    are recognised from the file instead — see `isCopyFork()` — and named like
+ *    a fork, through the in-session gate since there was no pre-event to cancel.
  *  - Inside a configured work directory the dialog offers the current git
  *    branch as the default: submitting an empty input accepts it. `ctx.ui.input`
  *    only takes a *placeholder* (pi never forwards `initialValue` to the input
@@ -110,6 +114,27 @@ const CONVERSATION_ENTRIES = new Set([
 	"compaction",
 	"branch_summary",
 ]);
+
+/**
+ * A session `SessionManager.forkFrom()` has just copied. The header names a
+ * parent, and every conversation entry — a rename included — predates the
+ * header, because all of them were copied over. Once anything is added after
+ * the fork, it is an ordinary session with history again.
+ */
+const isCopyFork = (ctx: ExtensionContext): boolean => {
+	const header = ctx.sessionManager.getHeader();
+	if (!header?.parentSession) return false;
+	const forkedAt = Date.parse(header.timestamp);
+	if (Number.isNaN(forkedAt)) return false;
+	let copied = false;
+	for (const entry of ctx.sessionManager.getEntries()) {
+		const conversation = CONVERSATION_ENTRIES.has(entry.type);
+		if (!conversation && entry.type !== "session_info") continue;
+		if (!(Date.parse(entry.timestamp) < forkedAt)) return false;
+		if (conversation) copied = true;
+	}
+	return copied;
+};
 
 const CHOICE_NEW = "New session";
 const CHOICE_RESUME = "Resume a previous session";
@@ -440,6 +465,14 @@ export default function forceSessionName(pi: ExtensionAPI): void {
 			// that skipped the event): fall through to the in-session gate.
 		} else {
 			clearPendingNames();
+			if (
+				(event.reason === "startup" || event.reason === "resume") &&
+				REASONS.has("fork") &&
+				isCopyFork(ctx)
+			) {
+				await ensureNamed(ctx, "fork");
+				return;
+			}
 		}
 
 		if (!REASONS.has(event.reason)) return;

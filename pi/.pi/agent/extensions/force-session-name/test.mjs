@@ -72,6 +72,7 @@ async function setup({
 	choices = [],
 	cwd = DEFAULT_CWD,
 	sessionDir = EMPTY_SESSION_DIR,
+	header = null,
 } = {}) {
 	const mod = await jiti.import(ENTRY, { default: true });
 	const h = {};
@@ -101,6 +102,7 @@ async function setup({
 		cwd,
 		sessionManager: {
 			getEntries: () => entries,
+			getHeader: () => header,
 			getSessionDir: () => sessionDir,
 			getSessionId: () => "current-session-id",
 			getSessionFile: () => join(sessionDir, "current.jsonl"),
@@ -511,6 +513,106 @@ async function setup({
 		s5.selects.length === 0 && s5.name === "No picker",
 	);
 	delete process.env.PI_FORCE_SESSION_NAME_PICKER;
+}
+
+// 7c. copy-forks (`pi --fork`, or pi's "Fork" for a session whose folder is
+//     gone) arrive as startup/resume, but are named like a fork
+{
+	const FORKED_AT = "2026-02-01T00:00:00.000Z";
+	const forkHeader = {
+		type: "session",
+		id: "fork-id",
+		timestamp: FORKED_AT,
+		cwd: DEFAULT_CWD,
+		parentSession: "/sessions/parent.jsonl",
+	};
+	const copied = [
+		{ type: "message", timestamp: "2026-01-01T00:00:01.000Z" },
+		{ type: "session_info", timestamp: "2026-01-01T00:00:02.000Z", name: "Parent task" },
+		// pi's own bookkeeping after the fork does not make it "used"
+		{ type: "model_change", timestamp: "2026-02-01T00:00:05.000Z" },
+	];
+
+	for (const reason of ["startup", "resume"]) {
+		const { h, ctx, state } = await setup({
+			name: "Parent task",
+			entries: copied,
+			header: forkHeader,
+			answers: [""],
+		});
+		await h.session_start({ type: "session_start", reason }, ctx);
+		check(`copy-fork (${reason}): prompts despite inherited name`, state.prompts.length === 1);
+		check(
+			`copy-fork (${reason}): offers the fork default`,
+			state.prompts[0]?.placeholder === "Parent task (fork) — press Enter to accept",
+		);
+		check(`copy-fork (${reason}): no new/resume picker`, state.selects.length === 0);
+		check(`copy-fork (${reason}): renamed`, state.name === "Parent task (fork)");
+	}
+
+	// escaping arms the input gate: there was no pre-event to cancel
+	const { h: h1, ctx: c1, state: s1 } = await setup({
+		name: "Parent task",
+		entries: copied,
+		header: forkHeader,
+		answers: [undefined],
+	});
+	await h1.session_start({ type: "session_start", reason: "resume" }, c1);
+	check("copy-fork: escape arms the gate", /unnamed/.test(s1.status ?? ""));
+
+	// once something was added after the fork, it is ordinary history
+	const { h: h2, ctx: c2, state: s2 } = await setup({
+		name: "Renamed fork",
+		entries: [
+			...copied,
+			{ type: "session_info", timestamp: "2026-02-01T00:00:10.000Z", name: "Renamed fork" },
+		],
+		header: forkHeader,
+		answers: ["x"],
+	});
+	await h2.session_start({ type: "session_start", reason: "startup" }, c2);
+	check("copy-fork: named after the fork is not re-asked", s2.prompts.length === 0);
+
+	const { h: h3, ctx: c3, state: s3 } = await setup({
+		name: "Parent task",
+		entries: [...copied, { type: "message", timestamp: "2026-02-02T00:00:00.000Z" }],
+		header: forkHeader,
+		answers: ["x"],
+	});
+	await h3.session_start({ type: "session_start", reason: "resume" }, c3);
+	check("copy-fork: worked-in fork is not re-asked", s3.prompts.length === 0);
+
+	// a session with a parent but nothing copied (e.g. a /new with parentSession)
+	const { h: h4, ctx: c4, state: s4 } = await setup({
+		name: "Kept",
+		entries: [{ type: "model_change", timestamp: "2026-02-01T00:00:05.000Z" }],
+		header: forkHeader,
+		answers: ["x"],
+	});
+	await h4.session_start({ type: "session_start", reason: "resume" }, c4);
+	check("copy-fork: nothing copied is not a fork", s4.prompts.length === 0);
+
+	// no parent: a plain continued session, as before
+	const { h: h5, ctx: c5, state: s5 } = await setup({
+		name: "Parent task",
+		entries: copied,
+		header: { ...forkHeader, parentSession: undefined },
+		answers: ["x"],
+	});
+	await h5.session_start({ type: "session_start", reason: "startup" }, c5);
+	check("copy-fork: no parentSession is not a fork", s5.prompts.length === 0);
+
+	// opting out of fork naming opts out of copy-forks too
+	process.env.PI_FORCE_SESSION_NAME_REASONS = "startup,new";
+	const { h: h6, ctx: c6, state: s6 } = await setup({
+		name: "Parent task",
+		entries: copied,
+		header: forkHeader,
+		answers: ["x"],
+	});
+	await h6.session_start({ type: "session_start", reason: "startup" }, c6);
+	check("copy-fork: REASONS without fork skips it", s6.prompts.length === 0);
+	delete process.env.PI_FORCE_SESSION_NAME_REASONS;
 }
 
 // 9. git branch as the default name inside a configured work directory

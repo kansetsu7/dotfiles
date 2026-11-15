@@ -22,6 +22,7 @@ inherit the parent's name, so a tree of experiments shows N identical rows.
 | `pi -c` / `--session` (has history) | Skipped — continuing work is not interrupted |
 | `/new` | Name dialog opens **before** the current session is torn down |
 | `/fork`, `/clone` | Same, default `<parent name> (fork)` |
+| `pi --fork`, or *Fork* when a session's folder is gone | Name dialog with the fork default; escaping arms the input gate (see below) |
 | cwd is under a configured work root | The dialog offers the current git branch — press Enter to take it |
 | └ escaped either dialog | The switch/fork is **cancelled** — you stay in the current session |
 | Name too short | Re-prompts (up to `MAX_PROMPTS` times) |
@@ -105,6 +106,22 @@ entry with no dedupe, and rm-session's `newSession({ setup })` callback has
 already written the name by the time `session_start` fires. Re-applying it
 would leave two identical `session_info` entries in the transcript, so the
 current name is compared first.
+
+### Copy-forks
+
+`pi --fork <session>` and the *Fork* choice pi offers when a session's working
+directory no longer exists (at startup, `/resume` or `/import`) copy the session
+with `SessionManager.forkFrom()`. pi reports these as `startup` or `resume`,
+not `fork`, and no `session_before_fork` fires — so without help the copy
+silently keeps its parent's name.
+
+The copy is recognised from the file instead: the header has a
+`parentSession`, and every conversation entry and `session_info` predates the
+header's `timestamp`, because all of them were copied. Such a session is named
+like a fork. There was no pre-event to cancel, so escaping falls back to the
+input gate, as on a bare launch. As soon as anything is added after the fork —
+a message or a rename — it counts as ordinary history and is left alone.
+Removing `fork` from `PI_FORCE_SESSION_NAME_REASONS` turns this off as well.
 
 ### Why resume only prefills `/resume`
 
