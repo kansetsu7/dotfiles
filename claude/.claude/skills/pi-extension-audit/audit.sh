@@ -208,16 +208,28 @@ if [ "$PREV_VER" = "null" ]; then
 	say "  no recorded baseline — skipping (this run will set one)"
 elif [ "$PREV_VER" = "$CUR_VER" ]; then
 	say "  same version — nothing to diff"
-elif [ "$NO_NET" -eq 1 ]; then
-	say "  --no-net — skipped"
 else
-	TARBALL_DIR="$(mktemp -d)"
-	URL="$(timeout 60 npm view "@earendil-works/pi-coding-agent@$PREV_VER" dist.tarball 2>/dev/null | tail -1)"
-	if [ -n "$URL" ] && timeout 180 curl -sL "$URL" -o "$TARBALL_DIR/p.tgz" 2>/dev/null; then
-		( cd "$TARBALL_DIR" && tar xzf p.tgz package/dist/index.d.ts package/dist/core/extensions/types.d.ts 2>/dev/null )
-		[ -f "$TARBALL_DIR/package/dist/index.d.ts" ] && OLD_DTS="$TARBALL_DIR/package"
+	# The managed installer keeps earlier releases side by side, so the baseline
+	# is usually already on disk; npm is only the fallback.
+	LOCAL_PREV="$PI_INSTALL/releases/$PREV_VER/node_modules/@earendil-works/pi-coding-agent"
+	if [ -f "$LOCAL_PREV/dist/index.d.ts" ]; then
+		OLD_DTS="$LOCAL_PREV"
+		say "  baseline: $PREV_VER from the local install ($LOCAL_PREV)"
+	elif [ "$NO_NET" -eq 1 ]; then
+		say "  --no-net and $PREV_VER is not installed locally — skipped"
+	else
+		TARBALL_DIR="$(mktemp -d)"
+		URL="$(timeout 60 npm view "@earendil-works/pi-coding-agent@$PREV_VER" dist.tarball 2>/dev/null | tail -1)"
+		if [ -n "$URL" ] && timeout 180 curl -sL "$URL" -o "$TARBALL_DIR/p.tgz" 2>/dev/null; then
+			( cd "$TARBALL_DIR" && tar xzf p.tgz package/dist/index.d.ts package/dist/core/extensions/types.d.ts 2>/dev/null )
+			[ -f "$TARBALL_DIR/package/dist/index.d.ts" ] && OLD_DTS="$TARBALL_DIR/package"
+		fi
+		if [ -n "$OLD_DTS" ]; then
+			say "  baseline: $PREV_VER from the npm tarball"
+		else
+			say "  $PREV_VER not installed locally and could not be fetched from npm (offline?) — skipped"
+		fi
 	fi
-	[ -n "$OLD_DTS" ] || say "  could not fetch $PREV_VER from npm (offline?) — skipped"
 fi
 
 if [ -n "$OLD_DTS" ]; then

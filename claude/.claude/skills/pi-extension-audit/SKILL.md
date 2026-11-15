@@ -32,7 +32,9 @@ bash ~/.claude/skills/pi-extension-audit/audit.sh
 
 Flags:
 
-- `--no-net` — skip the npm tarball download (export diff is then skipped).
+- `--no-net` — never fall back to the npm tarball. The export diff still runs
+  when the baseline release is installed locally (see below), and is skipped
+  otherwise.
 - `--json-state <path>` — use a different state file than the default.
 - `--self-check` — run **only** the drift check below, then exit non-zero if
   it drifted. Needs neither pi nor network, so other audits can call it cheaply.
@@ -46,7 +48,7 @@ The script reports:
 |---|---|
 | `TYPECHECK` | All extensions compiled against the newly installed `.d.ts` files. Any error is real. |
 | `TESTS` | Each extension's `test.mjs`. `NO TESTS` is a coverage gap worth flagging. |
-| `EXPORT SURFACE DIFF` | Exports present in the last audited version but gone now, intersected with what the extensions actually import. |
+| `EXPORT SURFACE DIFF` | Exports present in the last audited version but gone now, intersected with what the extensions actually import. The `baseline:` line says where the old types came from: the managed installer keeps earlier releases under `~/.pi/agent/install/releases/<ver>/`, so that copy is used first and npm only as a fallback. |
 | `imported ... NOT in its current surface` | An import that resolves to nothing today. Flagged even when `removed` is 0, which means it is **pre-existing**, not upgrade fallout. |
 | `CHANGELOG RANGE` | The exact line range and version list to read in step 3. |
 | `SELF-CHECK` | Drift between this file and `audit.sh`: section labels, flags, state keys, and the `pi-audit.md` → skill reference. See below. |
@@ -73,7 +75,14 @@ YOUR EXTENSIONS` regressed in this window; a name under `NOT in its current
 surface` with `removed: 0` was always broken.
 
 To confirm a suspected pre-existing issue, check the published types of older
-versions directly rather than assuming:
+versions directly rather than assuming. A release that is still installed is
+the cheapest source:
+
+```bash
+grep -c '<SymbolName>' ~/.pi/agent/install/releases/<ver>/node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts
+```
+
+Otherwise fetch it:
 
 ```bash
 npm view @earendil-works/pi-coding-agent@<ver> dist.tarball
