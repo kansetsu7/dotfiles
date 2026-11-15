@@ -28,7 +28,7 @@ const jiti = createJiti(import.meta.url, {
 
 const ENTRY = new URL("./index.ts", import.meta.url).pathname;
 const DIR = mkdtempSync(join(tmpdir(), "rm-session-"));
-const NAME_HANDOFF = "__piPendingSessionName";
+const NAME_HANDOFF = "session-name:handoff";
 
 let pass = 0;
 let fail = 0;
@@ -54,7 +54,6 @@ async function setup({
 	cancelled = false,
 	newSessionThrows = false,
 } = {}) {
-	globalThis[NAME_HANDOFF] = undefined;
 	const sessionFile = file === undefined ? writeSession() : file;
 	const mod = await jiti.import(ENTRY, { default: true });
 	const h = {};
@@ -69,6 +68,11 @@ async function setup({
 		// handoff value force-session-name would have seen.
 		appliedNames: [],
 		handoffDuringSwitch: undefined,
+		// Latest value on the handoff channel, and whether pi tore this
+		// instance down (a stale `pi` throws on use, like pi's assertActive).
+		handoff: undefined,
+		stale: false,
+		staleEmits: 0,
 		nextNotices: [],
 		newFile: undefined,
 	};
@@ -78,6 +82,16 @@ async function setup({
 		},
 		registerCommand: (cmd, options) => {
 			state.commands[cmd] = options;
+		},
+		events: {
+			on: () => () => {},
+			emit: (channel, data) => {
+				if (state.stale) {
+					state.staleEmits++;
+					throw new Error("This extension ctx is stale");
+				}
+				if (channel === NAME_HANDOFF) state.handoff = data?.name;
+			},
 		},
 	};
 	mod(pi);
@@ -100,9 +114,12 @@ async function setup({
 		/** Mirrors AgentSessionRuntime.newSession(): teardown → setup → withSession. */
 		newSession: async (options) => {
 			state.newSessions++;
-			state.handoffDuringSwitch = globalThis[NAME_HANDOFF];
+			state.handoffDuringSwitch = state.handoff;
 			if (newSessionThrows) throw new Error("boom");
 			if (cancelled) return { cancelled: true };
+			// force-session-name consumed it; then the old runtime is torn down
+			state.handoff = undefined;
+			state.stale = true;
 			state.newFile = writeSession();
 			h.session_shutdown?.(
 				{ type: "session_shutdown", reason: "new", targetSessionFile: state.newFile },
@@ -148,7 +165,7 @@ const quit = (h, ctx) => h.session_shutdown({ type: "session_shutdown", reason: 
 	check("reset: replacement session survives", existsSync(state.newFile));
 	check("reset: name carried into setup()", state.appliedNames.join() === "merged work");
 	check("reset: name handed off before the switch", state.handoffDuringSwitch === "merged work");
-	check("reset: handoff cleared afterwards", globalThis[NAME_HANDOFF] === undefined);
+	check("reset: nothing emitted on the stale pi after the switch", state.staleEmits === 0);
 	check("reset: confirmed in the new session", /History cleared/.test(state.nextNotices.at(-1)?.message ?? ""));
 }
 
@@ -179,6 +196,7 @@ const quit = (h, ctx) => h.session_shutdown({ type: "session_shutdown", reason: 
 	await run(state, ctx);
 	check("cancelled: file kept", existsSync(sessionFile));
 	check("cancelled: warned", state.notices.at(-1)?.type === "warning");
+	check("cancelled: handoff withdrawn", state.handoff === undefined && state.handoffDuringSwitch === "merged work");
 	// disarmed, so an unrelated later teardown must not take the file
 	h.session_shutdown({ type: "session_shutdown", reason: "new", targetSessionFile: "/tmp/x" }, ctx);
 	check("cancelled: disarmed", existsSync(sessionFile));
@@ -189,6 +207,7 @@ const quit = (h, ctx) => h.session_shutdown({ type: "session_shutdown", reason: 
 	const { h, ctx, state, sessionFile } = await setup({ newSessionThrows: true });
 	await run(state, ctx);
 	check("error: reported", state.notices.at(-1)?.type === "error");
+	check("error: handoff withdrawn", state.handoff === undefined);
 	h.session_shutdown({ type: "session_shutdown", reason: "new", targetSessionFile: "/tmp/x" }, ctx);
 	check("error: file kept", existsSync(sessionFile));
 }
@@ -316,6 +335,71 @@ for (const reason of ["new", "resume", "fork"]) {
 	await run(state, ctx, "--quit");
 	quit(h, ctx);
 	check("missing file: deleting again is a no-op", !existsSync(sessionFile));
+}
+
+// 16. end to end with the real force-session-name on one shared bus: the
+//     handoff channel must match on both sides, or its prompt would fire
+{
+	const listeners = new Map();
+	const events = {
+		on: (channel, fn) => {
+			listeners.set(channel, [...(listeners.get(channel) ?? []), fn]);
+			return () => {};
+		},
+		emit: (channel, data) => {
+			for (const fn of listeners.get(channel) ?? []) fn(data);
+		},
+	};
+	const prompts = [];
+	const handlers = {};
+	const fsn = await jiti.import(
+		new URL("../force-session-name/index.ts", import.meta.url).pathname,
+		{ default: true },
+	);
+	fsn({
+		on: (event, fn) => {
+			handlers[event] = fn;
+		},
+		events,
+		getSessionName: () => "merged work",
+		setSessionName: () => {},
+	});
+	const rm = await jiti.import(ENTRY, { default: true });
+	const commands = {};
+	rm({
+		on: () => {},
+		registerCommand: (cmd, options) => {
+			commands[cmd] = options;
+		},
+		events,
+	});
+	let switchResult;
+	const ctx = {
+		hasUI: true,
+		cwd: DIR,
+		sessionManager: {
+			getSessionFile: () => writeSession(),
+			getSessionName: () => "merged work",
+		},
+		ui: {
+			notify: () => {},
+			setStatus: () => {},
+			input: async (title) => {
+				prompts.push(title);
+				return undefined;
+			},
+		},
+		newSession: async () => {
+			switchResult = await handlers.session_before_switch(
+				{ type: "session_before_switch", reason: "new" },
+				ctx,
+			);
+			return { cancelled: switchResult?.cancel === true };
+		},
+	};
+	await commands["rm-session"].handler("--force", ctx);
+	check("with force-session-name: no name prompt", prompts.length === 0);
+	check("with force-session-name: switch not cancelled", switchResult?.cancel !== true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

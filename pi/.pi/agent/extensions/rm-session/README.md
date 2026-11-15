@@ -70,9 +70,12 @@ The name is carried into the replacement session by two routes, on purpose:
   the run is headless.
 - force-session-name prompts for a name on every `/new`, and a reset *is* a
   `/new` under the hood. Being asked for a name pi already knows is noise, so
-  the name is also published on `globalThis.__piPendingSessionName` before the
-  switch; force-session-name consumes it in `session_before_switch` in place of
-  its prompt.
+  the name is also announced on the `pi.events` channel `session-name:handoff`
+  (`{ name }`) before the switch; force-session-name consumes it in
+  `session_before_switch` in place of its prompt. A cancelled or failed reset
+  withdraws it with `{ name: undefined }` — a cancelling handler stops pi's
+  runner before force-session-name gets to consume it. After a real switch
+  nothing is emitted: it was consumed, and the old `pi` is stale by then.
 
 `setup()` runs when the session is created, which is *before* `session_start`,
 so it is always the route that writes. force-session-name is the side that

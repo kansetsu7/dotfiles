@@ -91,9 +91,17 @@ no longer cancels the switch or blocks messages, it only warns.
 ### Name handoff from other extensions
 
 A `/new` whose name is already settled should not be prompted for. Another
-extension can publish it on `globalThis.__piPendingSessionName` immediately
-before triggering the switch; `session_before_switch` consumes it (read-once)
-and applies it in `session_start` exactly as if it had been typed.
+extension can announce it on pi's shared event bus immediately before
+triggering the switch:
+
+```ts
+pi.events.emit("session-name:handoff", { name });
+```
+
+`session_before_switch` consumes it (read-once) and applies it in
+`session_start` exactly as if it had been typed. `{ name: undefined }`
+withdraws it. The value lives in the current extension instance, which pi
+tears down with the session, so it cannot outlive the runtime it was sent in.
 
 [rm-session](../rm-session/) uses this: its reset starts a fresh session that
 deliberately keeps the current name, so prompting would be asking about

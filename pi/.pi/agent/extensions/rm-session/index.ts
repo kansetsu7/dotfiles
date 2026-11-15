@@ -25,8 +25,8 @@
  *    into the replacement session directly, which is what happens when
  *    force-session-name is disabled or absent. When it *is* loaded, its
  *    `session_before_switch` prompt would fire first and ask for a name pi
- *    already knows — so the name is also handed off through a module-global
- *    (`globalThis[NAME_HANDOFF]`) that force-session-name consumes in place of
+ *    already knows — so the name is also announced on the `pi.events` bus
+ *    (`NAME_HANDOFF`), which force-session-name consumes in place of
  *    prompting.
  *
  *    The ordering is easy to get backwards: `setup()` runs when the session is
@@ -75,15 +75,11 @@ const QUIT_FLAGS = new Set(["-q", "--quit", "--exit"]);
 const RESET_FLAGS = new Set(["-r", "--reset", "--keep-open"]);
 
 /**
- * Shared with force-session-name: a name pi already knows, so its pre-switch
- * prompt can be skipped for this one switch instead of asking for something
- * that is being carried over verbatim.
+ * `pi.events` channel shared with force-session-name: a name pi already knows,
+ * so its pre-switch prompt can be skipped for this one switch instead of asking
+ * for something that is being carried over verbatim.
  */
-const NAME_HANDOFF = "__piPendingSessionName";
-
-const setNameHandoff = (name: string | undefined): void => {
-	(globalThis as Record<string, unknown>)[NAME_HANDOFF] = name;
-};
+const NAME_HANDOFF = "session-name:handoff";
 
 type Removal = { ok: true; method: "trash" | "unlink" } | { ok: false; error: string };
 
@@ -115,6 +111,23 @@ export default function rmSession(pi: ExtensionAPI): void {
 	// The file to delete once the outgoing session is torn down, and which
 	// teardown is allowed to do it.
 	let armed: { file: string; mode: Mode } | undefined;
+
+	const announceName = (name: string | undefined): void => {
+		pi.events.emit(NAME_HANDOFF, { name });
+	};
+
+	/**
+	 * Only for a switch that did not happen: a cancelling handler stops pi's
+	 * runner before force-session-name consumes the handoff. After a real switch
+	 * it was consumed, and this `pi` is stale — emitting would throw.
+	 */
+	const withdrawName = (): void => {
+		try {
+			announceName(undefined);
+		} catch {
+			// already torn down: nothing is listening any more
+		}
+	};
 
 	async function confirmed(
 		ctx: ExtensionCommandContext,
@@ -165,7 +178,7 @@ export default function rmSession(pi: ExtensionAPI): void {
 	): Promise<void> {
 		const name = ctx.sessionManager.getSessionName();
 		if (file) armed = { file, mode: "reset" };
-		setNameHandoff(name);
+		if (name) announceName(name);
 		try {
 			const { cancelled } = await ctx.newSession({
 				setup: async (sessionManager) => {
@@ -185,17 +198,16 @@ export default function rmSession(pi: ExtensionAPI): void {
 			if (cancelled) {
 				// Nothing was torn down, so nothing will fire session_shutdown.
 				armed = undefined;
+				if (name) withdrawName();
 				ctx.ui.notify("Session reset cancelled — history kept", "warning");
 			}
 		} catch (err) {
 			armed = undefined;
+			if (name) withdrawName();
 			ctx.ui.notify(
 				`Could not reset the session: ${err instanceof Error ? err.message : String(err)}`,
 				"error",
 			);
-		} finally {
-			// Never leave a stale name behind for an unrelated later switch.
-			setNameHandoff(undefined);
 		}
 	}
 

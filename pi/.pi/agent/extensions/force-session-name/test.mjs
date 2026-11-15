@@ -85,9 +85,19 @@ async function setup({
 		editorText: "",
 		nameWrites: [],
 	};
+	const bus = new Map();
 	const pi = {
 		on: (event, fn) => {
 			h[event] = fn;
+		},
+		events: {
+			on: (channel, fn) => {
+				bus.set(channel, [...(bus.get(channel) ?? []), fn]);
+				return () => {};
+			},
+			emit: (channel, data) => {
+				for (const fn of bus.get(channel) ?? []) fn(data);
+			},
 		},
 		getSessionName: () => state.name,
 		setSessionName: (n) => {
@@ -125,7 +135,8 @@ async function setup({
 			},
 		},
 	};
-	return { h, ctx, state };
+	const handOff = (name) => pi.events.emit("session-name:handoff", { name });
+	return { h, ctx, state, handOff };
 }
 
 // 1. /new asks before the switch, and the name lands on the new session
@@ -170,27 +181,38 @@ async function setup({
 // 1b. a name handed off by another extension (rm-session's reset) replaces the
 //     prompt instead of asking about a name that is not in question
 {
-	const { h, ctx, state } = await setup({ answers: ["Should not be asked"] });
-	globalThis.__piPendingSessionName = "Carried over";
+	const { h, ctx, state, handOff } = await setup({ answers: ["Should not be asked"] });
+	handOff("Carried over");
 	const res = await h.session_before_switch(
 		{ type: "session_before_switch", reason: "new" },
 		ctx,
 	);
 	check("handoff: no prompt", state.prompts.length === 0);
 	check("handoff: switch not cancelled", res?.cancel !== true);
-	check("handoff: consumed", globalThis.__piPendingSessionName === undefined);
 
 	await h.session_start({ type: "session_start", reason: "new" }, ctx);
 	check("handoff: name applied to the new session", state.name === "Carried over");
 	check("handoff: still no prompt", state.prompts.length === 0);
+
+	await h.session_before_switch({ type: "session_before_switch", reason: "new" }, ctx);
+	check("handoff: read once — the next /new prompts", state.prompts.length === 1);
+}
+
+// 1b-0. a withdrawn handoff (rm-session's cancelled reset) prompts normally
+{
+	const { h, ctx, state, handOff } = await setup({ answers: ["Typed"] });
+	handOff("Carried over");
+	handOff(undefined);
+	await h.session_before_switch({ type: "session_before_switch", reason: "new" }, ctx);
+	check("handoff: withdrawn name is not used", state.prompts.length === 1);
 }
 
 // 1b-bis. regression: rm-session's reset applies the handed-off name from
 //     newSession({ setup }), which runs *before* session_start. Re-applying it
 //     here would append a second, identical session_info entry.
 {
-	const { h, ctx, state } = await setup({ answers: ["Should not be asked"] });
-	globalThis.__piPendingSessionName = "Carried over";
+	const { h, ctx, state, handOff } = await setup({ answers: ["Should not be asked"] });
+	handOff("Carried over");
 	await h.session_before_switch(
 		{ type: "session_before_switch", reason: "new" },
 		ctx,
@@ -207,8 +229,8 @@ async function setup({
 
 // 1b-ter. the same path still writes when nobody applied the name first
 {
-	const { h, ctx, state } = await setup({ answers: ["Should not be asked"] });
-	globalThis.__piPendingSessionName = "Carried over";
+	const { h, ctx, state, handOff } = await setup({ answers: ["Should not be asked"] });
+	handOff("Carried over");
 	await h.session_before_switch(
 		{ type: "session_before_switch", reason: "new" },
 		ctx,
@@ -222,13 +244,12 @@ async function setup({
 
 // 1c. a stale handoff is dropped, not applied to some later unrelated switch
 {
-	const { h, ctx, state } = await setup({ answers: ["Typed name"] });
-	globalThis.__piPendingSessionName = "Stale";
+	const { h, ctx, state, handOff } = await setup({ answers: ["Typed name"] });
+	handOff("Stale");
 	await h.session_before_switch(
 		{ type: "session_before_switch", reason: "resume" },
 		ctx,
 	);
-	check("stale handoff: dropped on a non-new switch", globalThis.__piPendingSessionName === undefined);
 	await h.session_before_switch({ type: "session_before_switch", reason: "new" }, ctx);
 	await h.session_start({ type: "session_start", reason: "new" }, ctx);
 	check("stale handoff: normal prompt still runs", state.prompts.length === 1);

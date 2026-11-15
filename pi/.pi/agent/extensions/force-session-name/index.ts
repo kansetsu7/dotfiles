@@ -213,28 +213,34 @@ const clearPendingNames = (): void => {
 };
 
 /**
- * A name another extension already decided on for the session about to start
- * (rm-session's reset carries the current name into the replacement session).
- * Prompting for it would be asking about something that is not in question, so
- * the handoff is consumed in place of the dialog. Read-once: a switch that
- * nobody set it for must still prompt normally.
+ * `pi.events` channel for a name another extension already decided on for the
+ * session about to start (rm-session's reset carries the current name into the
+ * replacement session), as `{ name: string | undefined }`. Prompting for it
+ * would be asking about something that is not in question, so the handoff is
+ * consumed in place of the dialog. Read-once: a switch that nobody set it for
+ * must still prompt normally.
  */
-const NAME_HANDOFF = "__piPendingSessionName";
-
-const takeNameHandoff = (): string | undefined => {
-	const global = globalThis as Record<string, unknown>;
-	const handoff = global[NAME_HANDOFF];
-	global[NAME_HANDOFF] = undefined;
-	return typeof handoff === "string" && normalize(handoff).length > 0
-		? normalize(handoff)
-		: undefined;
-};
+const NAME_HANDOFF = "session-name:handoff";
 
 export default function forceSessionName(pi: ExtensionAPI): void {
 	if (!ENABLED) return;
 
 	let pending = false;
 	let prompting = false;
+
+	// Lives in this instance: the sender emits it right before switching, and
+	// `session_before_switch` consumes it while this runtime is still current.
+	let handoff: string | undefined;
+	pi.events.on(NAME_HANDOFF, (data) => {
+		const name = (data as { name?: unknown } | undefined)?.name;
+		handoff =
+			typeof name === "string" && normalize(name).length > 0 ? normalize(name) : undefined;
+	});
+	const takeNameHandoff = (): string | undefined => {
+		const name = handoff;
+		handoff = undefined;
+		return name;
+	};
 
 	/**
 	 * `pi.setSessionName()` appends a `session_info` entry unconditionally:
@@ -390,9 +396,9 @@ export default function forceSessionName(pi: ExtensionAPI): void {
 		// Someone already supplied the name for this switch — take it and skip
 		// the prompt. Done before the `hasUI` bail so the handoff is not left
 		// dangling for a later, unrelated switch.
-		const handoff = takeNameHandoff();
-		if (event.reason === "new" && handoff) {
-			pendingNewName = handoff;
+		const supplied = takeNameHandoff();
+		if (event.reason === "new" && supplied) {
+			pendingNewName = supplied;
 			askedBeforeSwitch = true;
 			return;
 		}
