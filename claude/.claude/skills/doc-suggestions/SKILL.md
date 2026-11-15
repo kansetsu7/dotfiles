@@ -90,6 +90,11 @@ no project doc policy was found.
 
 ## Step 4: Per-MR analysis (subagents)
 
+This step fans out to subagents where the harness has them (Claude Code). Where it
+does not — pi has no subagent tool — follow
+[Without subagents](#without-subagents) below instead; the result files are the same,
+so Step 5 does not change.
+
 For each MR record, dispatch a **general-purpose** subagent (launch in parallel batches —
 several Agent calls in a single message; keep concurrency reasonable, ~8 at a time). Give
 each subagent:
@@ -97,7 +102,7 @@ each subagent:
 - The MR's gather record (iid, branch, sha, web_url, changed_files, description, type).
 - The project ID and mode (`docs-open` / `docs-merged`) from metadata.
 - The **absolute path of the project repo** (subagents don't inherit cwd — they need it
-  to run `git -C <repo> diff ...` in merged mode).
+  to run `git -C <repo> diff ...` in merged mode, and in open mode without the GitLab MCP).
 - The path `/tmp/doc-suggestions-policy.md` to read first.
 - The instruction to write its result to `/tmp/doc-suggestions/mr-<iid>.md` and return
   only a one-line status.
@@ -109,7 +114,15 @@ Each subagent must:
    - **merged** (`docs-merged`, record has `sha`): `git -C <repo> diff <sha>^1...<sha>`.
    - **open** (`docs-open`, no `sha`): use MCP `mcp__gitlab__get_merge_request_diffs`
      with the project ID and `merge_request_iid`. (Load it via ToolSearch first:
-     `select:mcp__gitlab__get_merge_request_diffs`.)
+     `select:mcp__gitlab__get_merge_request_diffs`.) Without that MCP server (pi
+     has none), diff the MR's source branch from the record — Step 1's
+     `git fetch origin` already brought it in as a remote-tracking ref:
+     ```bash
+     git -C <repo> diff origin/master...origin/<branch>
+     ```
+     If `origin/<branch>` does not exist (e.g. an MR from a fork), write
+     `what_changed: diff unavailable — <reason>` in its result file rather than
+     guessing from the title.
 3. Decide, grounded in the policy:
    - **Docs needed?** yes / no — judge by what the change introduces or alters
      (new feature/endpoint/config/CLI/workflow/behavior change), not by diff size.
@@ -136,6 +149,25 @@ what_changed: <1–2 line summary>
 suggestion: <what doc to write and where, per policy — or "none">
 adr_reason: <why an ADR is/ isn't warranted; suggested location if missing>
 ```
+
+### Without subagents
+
+Do the same per-MR work yourself, one MR at a time, with the disk as the handoff —
+the point of the subagents was to keep every diff out of the main context, so keep
+that property by hand:
+
+1. Read `/tmp/doc-suggestions-policy.md` once.
+2. For each MR record, in order:
+   - Skip it if `/tmp/doc-suggestions/mr-<iid>.md` already exists — this is what
+     makes a long run resumable.
+   - Start from `git diff --stat` (or the changed-file list in the record) and read
+     only the hunks that bear on docs: new or changed interfaces, config, CLI,
+     migrations, ADR/docs paths. Do not load whole diffs of large MRs.
+   - Decide exactly as in item 3 above and write the result file immediately, before
+     moving to the next MR. Do not keep per-MR findings only in the conversation.
+3. If the context is getting full before the list is done, stop and tell the user
+   how many result files exist. Re-running Step 4 alone continues where it stopped;
+   Steps 1–3 do not need to be repeated.
 
 ## Step 5: Aggregate and write the report
 
