@@ -163,7 +163,7 @@ async function setup({
 		answers: ["Try redis cache"],
 	});
 	const res = await h.session_before_fork(
-		{ type: "session_before_fork", entryId: "e1", position: "at" },
+		{ type: "session_before_fork", entryId: "e1", position: "before" },
 		ctx,
 	);
 	check("fork: prompts despite inherited name", state.prompts.length === 1);
@@ -176,6 +176,29 @@ async function setup({
 
 	await h.session_start({ type: "session_start", reason: "fork" }, ctx);
 	check("fork: name replaced on the fork", state.name === "Try redis cache");
+}
+
+// 2-clone. /clone (position "at") is named as a clone, not a fork
+{
+	const { h, ctx, state } = await setup({ name: "Parent task", answers: [""] });
+	await h.session_before_fork(
+		{ type: "session_before_fork", entryId: "e1", position: "at" },
+		ctx,
+	);
+	check("clone: titled as a clone", state.prompts[0]?.title === "Name this cloned session");
+	check(
+		"clone: suggests a clone variant",
+		state.prompts[0]?.placeholder === "Parent task (clone) — press Enter to accept",
+	);
+	await h.session_start({ type: "session_start", reason: "fork" }, ctx);
+	check("clone: empty submit takes it", state.name === "Parent task (clone)");
+
+	const { h: h2, ctx: c2, state: s2 } = await setup({ name: "Parent task", answers: ["x1"] });
+	await h2.session_before_fork(
+		{ type: "session_before_fork", entryId: "e1", position: "before" },
+		c2,
+	);
+	check("clone: /fork keeps its own title", s2.prompts[0]?.title === "Name this forked session");
 }
 
 // 1b. a name handed off by another extension (rm-session's reset) replaces the
@@ -295,7 +318,7 @@ async function setup({
 
 	const { h: h2, ctx: c2 } = await setup({ answers: [undefined], name: "Parent" });
 	const res2 = await h2.session_before_fork(
-		{ type: "session_before_fork", entryId: "e1", position: "at" },
+		{ type: "session_before_fork", entryId: "e1", position: "before" },
 		c2,
 	);
 	check("cancel: fork escape cancels the fork", res2?.cancel === true);
@@ -417,7 +440,7 @@ async function setup({
 		c3,
 	);
 	const res4 = await h3.session_before_fork(
-		{ type: "session_before_fork", entryId: "e1", position: "at" },
+		{ type: "session_before_fork", entryId: "e1", position: "before" },
 		c3,
 	);
 	check(
@@ -734,7 +757,7 @@ async function setup({
 		name: "Parent task",
 	});
 	await h9.session_before_fork(
-		{ type: "session_before_fork", entryId: "e1", position: "at" },
+		{ type: "session_before_fork", entryId: "e1", position: "before" },
 		c9,
 	);
 	await h9.session_start({ type: "session_start", reason: "fork" }, c9);

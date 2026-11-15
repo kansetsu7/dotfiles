@@ -58,6 +58,7 @@ import {
 } from "@earendil-works/pi-coding-agent";
 
 type Reason = SessionStartEvent["reason"];
+type ForkKind = "fork" | "clone";
 
 const STATUS_KEY = "force-session-name";
 const DEFAULT_REASONS: Reason[] = ["startup", "new", "fork"];
@@ -269,10 +270,15 @@ export default function forceSessionName(pi: ExtensionAPI): void {
 	 * work project, or the parent's name for a fork. Forks keep the inherited
 	 * name because a fork of a branch's session is still about that branch —
 	 * the branch alone would collide with the session it was forked from.
+	 * pi reports `/clone` as a fork too; `kind` keeps the two apart.
 	 */
-	const defaultName = (ctx: ExtensionContext, reason: Reason): string | undefined => {
+	const defaultName = (
+		ctx: ExtensionContext,
+		reason: Reason,
+		kind: ForkKind = "fork",
+	): string | undefined => {
 		const inherited = pi.getSessionName();
-		if (reason === "fork" && inherited) return `${inherited} (fork)`;
+		if (reason === "fork" && inherited) return `${inherited} (${kind})`;
 		return branchSuggestion(ctx.cwd);
 	};
 
@@ -280,8 +286,9 @@ export default function forceSessionName(pi: ExtensionAPI): void {
 		ctx: ExtensionContext,
 		reason: Reason,
 		suggestion: string | undefined,
+		kind: ForkKind = "fork",
 	): Promise<string | undefined> {
-		const what = LABEL[reason];
+		const what = reason === "fork" && kind === "clone" ? "cloned" : LABEL[reason];
 		for (let attempt = 0; attempt < MAX_PROMPTS; attempt++) {
 			const title =
 				attempt === 0
@@ -353,11 +360,12 @@ export default function forceSessionName(pi: ExtensionAPI): void {
 	async function askBeforeSwitch(
 		ctx: ExtensionContext,
 		reason: Reason,
+		kind: ForkKind = "fork",
 	): Promise<string | undefined> {
-		const suggestion = defaultName(ctx, reason);
+		const suggestion = defaultName(ctx, reason, kind);
 		prompting = true;
 		try {
-			return await askForName(ctx, reason, suggestion);
+			return await askForName(ctx, reason, suggestion, kind);
 		} finally {
 			prompting = false;
 		}
@@ -423,13 +431,15 @@ export default function forceSessionName(pi: ExtensionAPI): void {
 
 	// Same for forks, which have their own pre-event. Cancelling here means the
 	// fork is never created, rather than created and then nagged about.
-	pi.on("session_before_fork", async (_event, ctx) => {
+	pi.on("session_before_fork", async (event, ctx) => {
 		if (!ctx.hasUI) return;
 
 		clearPendingNames();
 		if (!REASONS.has("fork")) return;
 
-		const name = await askBeforeSwitch(ctx, "fork");
+		// `/clone` copies the branch *at* the current entry, `/fork` *before* it.
+		const kind: ForkKind = event.position === "at" ? "clone" : "fork";
+		const name = await askBeforeSwitch(ctx, "fork", kind);
 		askedBeforeSwitch = true;
 		if (name) {
 			pendingForkName = name;

@@ -21,7 +21,8 @@ inherit the parent's name, so a tree of experiments shows N identical rows.
 | └ escaped the name dialog | Footer shows `⚠ unnamed session`; the next non-slash message re-prompts and is **blocked** until named |
 | `pi -c` / `--session` (has history) | Skipped — continuing work is not interrupted |
 | `/new` | Name dialog opens **before** the current session is torn down |
-| `/fork`, `/clone` | Same, default `<parent name> (fork)` |
+| `/fork` | Same, default `<parent name> (fork)` |
+| `/clone` | Same, titled *cloned*, default `<parent name> (clone)` — pi reports both as forks; `session_before_fork`'s `position` (`"at"` for clone, `"before"` for fork) tells them apart |
 | `pi --fork`, or *Fork* when a session's folder is gone | Name dialog with the fork default; escaping arms the input gate (see below) |
 | cwd is under a configured work root | The dialog offers the current git branch — press Enter to take it |
 | └ escaped either dialog | The switch/fork is **cancelled** — you stay in the current session |
