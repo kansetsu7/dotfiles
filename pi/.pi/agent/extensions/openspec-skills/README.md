@@ -13,7 +13,10 @@ are contributed back through `resources_discover` when a session opts in.
 ```sh
 /openspec on        # this session gets the openspec skills
 /openspec           # what is this session doing?
+pi --openspec       # start with them on (new sessions in this process)
 ```
+
+While they are on, the footer shows `openspec`.
 
 ## Why the flag is per session
 
@@ -34,7 +37,8 @@ each session carries its own answer.
 
 | Situation | What happens |
 |---|---|
-| New session | Off, unless `PI_OPENSPEC=on` |
+| New session | Off, unless `pi --openspec` or `PI_OPENSPEC=on` |
+| Skills loaded | Footer status shows `openspec`; cleared in a session where they are off |
 | `/openspec on` / `off` / `toggle` | Records the flag, then reloads |
 | `/openspec` or `/openspec status` | Reports the current state, changes nothing |
 | `/openspec off` when already off | No write, no reload — a reload would re-cache for nothing |
@@ -57,11 +61,15 @@ reload, and why it is the only reload this extension triggers.
 command contexts do (`core/extensions/types.d.ts:254-290`). Nothing here needs
 one, by the design above.
 
-## Config (environment variables)
+## Config
+
+| Flag | Meaning |
+|---|---|
+| `--openspec` | Default *new* sessions in this `pi` process to on — the per-launch form of `PI_OPENSPEC=on`. pi re-applies CLI flags to every replacement session and across `/reload`, so `/new` stays on too. A session that recorded a flag still wins |
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PI_OPENSPEC` | unset | `off` disables the extension; `on` defaults *new* sessions to on (a session that recorded a flag still wins) |
+| `PI_OPENSPEC` | unset | `off` disables the extension (and `--openspec` with it); `on` defaults *new* sessions to on (a session that recorded a flag still wins) |
 | `PI_OPENSPEC_COMMAND` | `openspec` | Command name, if it collides with something else |
 | `PI_OPENSPEC_SKILLS` | `../../skills-optional/openspec` | Where the skills live |
 

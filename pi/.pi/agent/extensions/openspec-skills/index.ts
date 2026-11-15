@@ -31,11 +31,15 @@
  *    warns first when the session is big enough for the re-cache to be felt.
  *  - `session_start` gets an `ExtensionContext`, which has no `reload()` — only
  *    command contexts do. Nothing here needs one, by the design above.
+ *  - The footer shows `openspec` while the skills are on, so the state is
+ *    visible without asking.
  *
- * Config (env):
+ * Config:
+ *   pi --openspec          default new sessions in this process to on
  *   PI_OPENSPEC=off        disable the extension entirely
- *   PI_OPENSPEC=on         default new sessions to on (sessions that recorded a
- *                          flag still win — that is the point of per-session)
+ *   PI_OPENSPEC=on         same as --openspec, for every launch (sessions that
+ *                          recorded a flag still win — that is the point of
+ *                          per-session)
  *   PI_OPENSPEC_COMMAND    default "openspec"
  *   PI_OPENSPEC_SKILLS     override the skills directory
  */
@@ -62,6 +66,8 @@ const flag = (v: string | undefined): boolean | undefined => {
 const ENABLED = flag(process.env.PI_OPENSPEC) !== false;
 const DEFAULT_ON = flag(process.env.PI_OPENSPEC) === true;
 const COMMAND = process.env.PI_OPENSPEC_COMMAND?.trim() || "openspec";
+const CLI_FLAG = "openspec";
+const STATUS_KEY = "openspec-skills";
 
 /** Session entry type carrying the flag. Not LLM context — pure extension state. */
 const ENTRY_TYPE = "openspec";
@@ -105,9 +111,9 @@ const safeRealpath = (path: string): string => {
 	}
 };
 
-/** The session's own answer, or the env default when it has never been asked. */
-function readFlag(ctx: ExtensionContext): boolean {
-	let enabled = DEFAULT_ON;
+/** The session's own answer, or the launch default when it has never been asked. */
+function readFlag(ctx: ExtensionContext, defaultOn: boolean): boolean {
+	let enabled = defaultOn;
 	for (const entry of ctx.sessionManager.getEntries()) {
 		if (entry.type !== "custom" || entry.customType !== ENTRY_TYPE) continue;
 		const data = entry.data as { enabled?: unknown } | undefined;
@@ -126,8 +132,18 @@ export default function openspecSkills(pi: ExtensionAPI): void {
 	let wanted = false;
 	let loaded = false;
 
+	pi.registerFlag(CLI_FLAG, {
+		description:
+			"Load the openspec skills in new sessions (a session's own /openspec choice still wins)",
+		type: "boolean",
+		default: false,
+	});
+
 	pi.on("session_start", (_event, ctx) => {
-		wanted = skillsDir ? readFlag(ctx) : false;
+		// Flags are only readable once pi has applied the CLI values, not in the factory.
+		const defaultOn = DEFAULT_ON || pi.getFlag(CLI_FLAG) === true;
+		wanted = skillsDir ? readFlag(ctx, defaultOn) : false;
+		ctx.ui.setStatus(STATUS_KEY, wanted ? "openspec" : undefined);
 	});
 
 	pi.on("resources_discover", () => {

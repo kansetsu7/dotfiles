@@ -35,7 +35,7 @@ const check = (name, cond) => {
  * Fresh extension instance + mocks.
  * `entries` seeds the session, as a resumed session would arrive.
  */
-async function setup({ entries = [], tokens = 0 } = {}) {
+async function setup({ entries = [], tokens = 0, cliFlags = {} } = {}) {
 	const mod = await jiti.import(ENTRY, { default: true });
 	const h = {};
 	const state = {
@@ -43,6 +43,8 @@ async function setup({ entries = [], tokens = 0 } = {}) {
 		notices: [],
 		reloads: 0,
 		commands: {},
+		flags: {},
+		status: undefined,
 	};
 	const pi = {
 		on: (event, fn) => {
@@ -54,6 +56,12 @@ async function setup({ entries = [], tokens = 0 } = {}) {
 		appendEntry: (customType, data) => {
 			state.entries.push({ type: "custom", customType, data });
 		},
+		registerFlag: (name, options) => {
+			state.flags[name] = options;
+		},
+		// Like pi: only registered flags read, CLI value over the default.
+		getFlag: (name) =>
+			name in state.flags ? (cliFlags[name] ?? state.flags[name].default) : undefined,
 	};
 	mod(pi);
 
@@ -62,7 +70,12 @@ async function setup({ entries = [], tokens = 0 } = {}) {
 		hasUI: true,
 		sessionManager: { getEntries: () => state.entries },
 		getContextUsage: () => ({ tokens, contextWindow: 200000, percent: 0 }),
-		ui: { notify: (message, type) => state.notices.push({ message, type }) },
+		ui: {
+			notify: (message, type) => state.notices.push({ message, type }),
+			setStatus: (_key, text) => {
+				state.status = text;
+			},
+		},
 		reload: async () => {
 			state.reloads++;
 		},
@@ -215,6 +228,37 @@ const last = (arr) => arr[arr.length - 1];
 	await missing.run("on");
 	check("env: missing skills dir reports an error", last(missing.state.notices).type === "error");
 	check("env: missing skills dir never reloads", missing.state.reloads === 0);
+	delete process.env.PI_OPENSPEC_SKILLS;
+}
+
+// 11. `pi --openspec`: the per-launch version of PI_OPENSPEC=on
+{
+	const plain = await setup();
+	check("cli: registers a boolean --openspec", plain.state.flags.openspec?.type === "boolean");
+	check("cli: absent flag stays off", (await plain.start()) === undefined);
+
+	const flagged = await setup({ cliFlags: { openspec: true } });
+	check("cli: --openspec turns new sessions on", (await flagged.start())?.skillPaths?.length === 1);
+
+	const recorded = await setup({ entries: [off], cliFlags: { openspec: true } });
+	check("cli: a session that said off still wins", (await recorded.start("resume")) === undefined);
+}
+
+// 12. the footer shows the state, and follows it across sessions
+{
+	const { start, state } = await setup({ entries: [on] });
+	await start();
+	check("status: shown while on", state.status === "openspec");
+
+	const offSession = await setup({ entries: [on, off] });
+	offSession.state.status = "openspec";
+	await offSession.start("resume");
+	check("status: cleared in an off session", offSession.state.status === undefined);
+
+	process.env.PI_OPENSPEC_SKILLS = "/nonexistent/openspec";
+	const missing = await setup({ entries: [on] });
+	await missing.start();
+	check("status: not shown when the skills cannot load", missing.state.status === undefined);
 	delete process.env.PI_OPENSPEC_SKILLS;
 }
 
