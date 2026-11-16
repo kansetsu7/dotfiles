@@ -73,8 +73,17 @@ if [[ -f "$HOME/.zshrc_configs/$OS_TYPE/.zshrc_helper" ]]; then
   source "$HOME/.zshrc_configs/$OS_TYPE/.zshrc_helper"
 fi
 
-# [ -f ~/.ssh/abagile-dev.pem ] && ssh-add ~/.ssh/abagile-dev.pem 2&> /dev/null
-[ -f ~/.ssh/id_pair ] && ! ssh-add -l 2>/dev/null | grep -qF "$(ssh-keygen -lf ~/.ssh/id_pair | awk '{print $2}')" && ssh-add -q ~/.ssh/id_pair 2>/dev/null
+# Load our keys into the macOS, forwarded, or container-local agent.
+# Compare fingerprints to avoid prompting again for keys already loaded.
+for _ssh_key in "$HOME/.ssh/id_pair" "$HOME/.ssh/id_ed25519"; do
+  [[ -f "$_ssh_key" ]] || continue
+  _ssh_fingerprint=$(ssh-keygen -lf "$_ssh_key" 2>/dev/null | awk '{print $2}')
+  [[ -n "$_ssh_fingerprint" ]] || continue
+  if ! ssh-add -l 2>/dev/null | grep -qF "$_ssh_fingerprint"; then
+    ssh-add -q "$_ssh_key"
+  fi
+done
+unset _ssh_key _ssh_fingerprint
 
 # this setting is also affect language in Vim
 export LC_ALL=en_US.UTF-8
