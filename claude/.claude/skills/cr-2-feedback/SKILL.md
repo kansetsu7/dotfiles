@@ -21,7 +21,7 @@ Convert human reviewer's free-form notes into structured feedback format, clarif
    ```
    Error: `.claude/reviewer-notes.md` not found.
 
-   Run `/cr-1-notes` to create the template, then fill in your feedback.
+   Run `cr-1-notes` in your project directory to create the template, then fill in your feedback.
    ```
 
 ### Step 2: Analyze & Identify Issues

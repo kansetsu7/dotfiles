@@ -1,0 +1,49 @@
+#!/bin/sh
+
+set -eu
+
+force=false
+case "${1-}" in
+  '') ;;
+  --force) force=true ;;
+  *) printf 'Usage: cr-1-notes [--force]\n' >&2; exit 2 ;;
+esac
+if [ "$#" -gt 1 ]; then
+  printf 'Usage: cr-1-notes [--force]\n' >&2
+  exit 2
+fi
+
+mkdir -p .claude
+if [ "$force" = false ]; then
+  set -C
+fi
+
+if ! { printf '%s\n' '# Reviewer Notes
+
+Write your feedback in any format. AI will convert to structured review items.
+
+## Concerns
+
+- [Add your concerns here - reference files/lines if known]
+- Example: "The retry logic in authentication_service.rb seems aggressive"
+- Example: "app/models/user.rb:45 - missing validation for email format"
+
+## Questions
+
+- [Questions for the code author or for discussion]
+- Example: "Why was the caching layer removed?"
+
+## Context
+
+- [Any background context that might help AI understand your feedback]
+- Example: "This relates to the recent performance issues reported in #123"' > .claude/reviewer-notes.md; }; then
+  printf 'Could not create .claude/reviewer-notes.md. If it already exists, use --force to overwrite it.\n' >&2
+  exit 1
+fi
+
+printf '%s\n' 'Created `.claude/reviewer-notes.md`
+
+Next steps:
+1. Fill in your feedback in the file
+2. Run `/cr-2-feedback` to convert to structured format
+3. Run `/cr-3-review` to generate AI review and merge with your feedback'
