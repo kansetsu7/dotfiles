@@ -328,17 +328,12 @@ After writing the review file, re-read `.claude/code-review.md` and apply defaul
 
 Update the file in-place with these defaults applied.
 
-### Step 9: Commit Review
+### Step 9: Stage Review
 
-1. Stage the review file:
-   ```
-   git add .claude/code-review.md
-   ```
-
-2. Commit with message:
-   ```
-   Add code review for <current-branch>
-   ```
+Stage the review file — do not commit:
+```
+git add .claude/code-review.md
+```
 
 ## Output Files
 
