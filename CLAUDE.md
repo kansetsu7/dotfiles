@@ -44,6 +44,13 @@ notes only when they match the machine you're actually on.
 
 ## Stow Usage
 
+When adding files intended to be deployed by Stow, stow the relevant package in
+the current environment and verify the links. Check the applicable install
+script (`install/docker.zsh` or `install/mac_os.zsh`) and add the package's
+stow step if it is missing; do not duplicate an existing step. Check for
+conflicts before stowing, and never use `--adopt` without explicit approval.
+Keep `bin` unfolded as shown below.
+
 ```bash
 # Link configs
 stow --verbose nvim
