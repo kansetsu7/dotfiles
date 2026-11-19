@@ -18,12 +18,19 @@ commit — is a new commit on top (use `git revert` where applicable).
 - `$ARGUMENTS`: Base branch to compare against (default: `master`)
   - Example: `/cr-3-review main` or `/cr-3-review develop`
 
+## Review Directory
+
+- Run `~/.local/bin/review-target` to locate review files. It prints `BRANCH`
+  (current branch minus any `-fork` suffix) and `REVIEW_DIR`; `.review/<branch>/`
+  below means that `REVIEW_DIR`, relative to the repo root. If it exits non-zero,
+  show its error and stop
+
 ## Workflow Steps
 
 ### Step 1: Gather Business Context
 
 1. **Read context file** (if exists):
-   - Check for `.claude/context.md` in the project root
+   - Check for `.review/<branch>/context.md`
    - This file contains business logic, specs, and system design prepared by the developer
    - Use this context to verify implementation alignment
 
@@ -45,7 +52,7 @@ commit — is a new commit on top (use `git revert` where applicable).
 
 ### Step 2: Read Reviewer Feedback (if exists)
 
-1. Check for `.claude/reviewer-feedback.md`
+1. Check for `.review/<branch>/reviewer-feedback.md`
 2. If exists:
    - Parse all reviewer items (they have structured format from `/cr-2-feedback`)
    - Store items for merging in Step 6
@@ -155,7 +162,7 @@ Only if the diff touches documentation (`docs/**`, `*.md`, ADRs, changelogs):
 
 Always, even when no doc file changed:
 
-1. Re-read the commit messages from Step 3 and `.claude/context.md` (if present),
+1. Re-read the commit messages from Step 3 and `.review/<branch>/context.md` (if present),
    looking for **decisions and their rationale**: why an approach was chosen, what was
    rejected, trade-offs, constraints, gotchas. Rationale that exists only in a commit
    message is effectively lost — it belongs in `docs/`.
@@ -175,7 +182,7 @@ Apply the review criteria defined in `~/.claude/skills/code-review-criteria/SKIL
 folding in the version-skew findings from Step 4b and the documentation findings
 from Step 5.
 
-**Merging with reviewer feedback** (if `.claude/reviewer-feedback.md` exists):
+**Merging with reviewer feedback** (if `.review/<branch>/reviewer-feedback.md` exists):
 
 1. Start with all reviewer items (preserve exactly, mark as `👤 Reviewer`)
 2. Perform AI review and add AI items (mark as `🤖 AI`)
@@ -185,7 +192,7 @@ from Step 5.
    - Mark as `🤖 AI + 👤 Reviewer`
 4. Number items sequentially within each priority section
 
-Write the review directly to `.claude/code-review.md` using this structure:
+Write the review directly to `.review/<branch>/code-review.md` using this structure:
 
 ```markdown
 # Code Review Summary
@@ -283,7 +290,7 @@ After generating findings, analyze relationships between issues:
 4. **Merge candidates**: Issues that should be addressed together
 5. **Dead code conflicts**: Cross-reference all findings against the dead code list from Step 4 (dead code analysis). If any finding (reviewer or AI) suggests changes to code identified as dead, flag it.
 
-**Add this section to `.claude/code-review.md` before Verdict:**
+**Add this section to `.review/<branch>/code-review.md` before Verdict:**
 
 ```markdown
 ---
@@ -321,7 +328,7 @@ No dependencies or conflicts detected between findings.
 
 ### Step 8: Apply Source-Based Field Defaults
 
-After writing the review file, re-read `.claude/code-review.md` and apply defaults based on each item's Source:
+After writing the review file, re-read `.review/<branch>/code-review.md` and apply defaults based on each item's Source:
 
 - **👤 Reviewer** (or 🤖 AI + 👤 Reviewer) items: Set Decision to `Accept`, Approach to `Suggested fix`, and omit Notes
 - **🤖 AI** items: Leave Decision/Approach/Notes as placeholders for the reviewer to fill in
@@ -332,9 +339,9 @@ Update the file in-place with these defaults applied.
 
 Stage the review file — do not commit:
 ```
-git add .claude/code-review.md
+git add .review/<branch>/code-review.md
 ```
 
 ## Output Files
 
-- `.claude/code-review.md` - Code review with actionable findings
+- `.review/<branch>/code-review.md` - Code review with actionable findings

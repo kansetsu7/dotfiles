@@ -11,19 +11,24 @@ Transform structured code review feedback into a coaching conversation guide tha
 
 ## Prerequisites
 
+- Run `~/.local/bin/review-target` to locate review files. It prints `BRANCH`
+  (current branch minus any `-fork` suffix) and `REVIEW_DIR`; `.review/<branch>/`
+  below means that `REVIEW_DIR`, relative to the repo root. If it exits non-zero,
+  show its error and stop
+
 One of these files must exist:
-- `.claude/code-review.md` (preferred - comprehensive review)
-- `.claude/reviewer-feedback.md` (alternative - processed reviewer notes)
+- `.review/<branch>/code-review.md` (preferred - comprehensive review)
+- `.review/<branch>/reviewer-feedback.md` (alternative - processed reviewer notes)
 
 Optional:
-- `.claude/fix-plan.md` - enriches coaching with complexity estimates and side effects
+- `.review/<branch>/fix-plan.md` - enriches coaching with complexity estimates and side effects
 
 ## Workflow
 
 ### Step 1: Read Review Input
 
-1. Check for `.claude/code-review.md` first
-2. If not found, check `.claude/reviewer-feedback.md`
+1. Check for `.review/<branch>/code-review.md` first
+2. If not found, check `.review/<branch>/reviewer-feedback.md`
 3. If neither exists, display error:
    ```
    Error: No review feedback found.
@@ -32,7 +37,7 @@ Optional:
    - `/cr-3-review` to generate AI code review
    - `/cr-2-feedback` to process your manual notes
    ```
-4. Check for `.claude/fix-plan.md` - if found, read it for complexity and side effects
+4. Check for `.review/<branch>/fix-plan.md` - if found, read it for complexity and side effects
 
 ### Step 2: Generate Coaching Guide
 
@@ -77,7 +82,7 @@ Open-ended questions for deeper exploration:
 
 ### Step 3: Structure Output
 
-Write to `.claude/coaching-guide.md`:
+Write to `.review/<branch>/coaching-guide.md`:
 
 ```markdown
 # Code Review Coaching Guide
@@ -272,7 +277,7 @@ For each review item, find something genuine to acknowledge:
 After generating, display:
 
 ```
-Generated `.claude/coaching-guide.md`
+Generated `.review/<branch>/coaching-guide.md`
 
 Summary:
 - <N> blocking items (estimated <N> min discussion each)

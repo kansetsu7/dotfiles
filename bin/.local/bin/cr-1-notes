@@ -13,7 +13,11 @@ if [ "$#" -gt 1 ]; then
   exit 2
 fi
 
-mkdir -p .claude
+target=$("$(dirname "$0")/review-target") || exit 1
+dir=$(printf '%s\n' "$target" | sed -n 's/^REVIEW_DIR=//p')
+cd "$(git rev-parse --show-toplevel)"
+
+mkdir -p "$dir"
 if [ "$force" = false ]; then
   set -C
 fi
@@ -36,14 +40,13 @@ Write your feedback in any format. AI will convert to structured review items.
 ## Context
 
 - [Any background context that might help AI understand your feedback]
-- Example: "This relates to the recent performance issues reported in #123"' > .claude/reviewer-notes.md; }; then
-  printf 'Could not create .claude/reviewer-notes.md. If it already exists, use --force to overwrite it.\n' >&2
+- Example: "This relates to the recent performance issues reported in #123"' > "$dir/reviewer-notes.md"; }; then
+  printf 'Could not create %s/reviewer-notes.md. If it already exists, use --force to overwrite it.\n' "$dir" >&2
   exit 1
 fi
 
-printf '%s\n' 'Created `.claude/reviewer-notes.md`
-
-Next steps:
+printf 'Created `%s/reviewer-notes.md`\n\n' "$dir"
+printf '%s\n' 'Next steps:
 1. Fill in your feedback in the file
 2. Run `/cr-2-feedback` to convert to structured format
 3. Run `/cr-3-review` to generate AI review and merge with your feedback'

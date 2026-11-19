@@ -10,16 +10,20 @@ Convert human reviewer's free-form notes into structured feedback format, clarif
 
 ## Prerequisites
 
-- `.claude/reviewer-notes.md` must exist with reviewer's feedback
+- Run `~/.local/bin/review-target` to locate review files. It prints `BRANCH`
+  (current branch minus any `-fork` suffix) and `REVIEW_DIR`; `.review/<branch>/`
+  below means that `REVIEW_DIR`, relative to the repo root. If it exits non-zero,
+  show its error and stop
+- `.review/<branch>/reviewer-notes.md` must exist with reviewer's feedback
 
 ## Workflow
 
 ### Step 1: Read Input
 
-1. Read `.claude/reviewer-notes.md`
+1. Read `.review/<branch>/reviewer-notes.md`
 2. If not found, display error:
    ```
-   Error: `.claude/reviewer-notes.md` not found.
+   Error: `.review/<branch>/reviewer-notes.md` not found.
 
    Run `cr-1-notes` in your project directory to create the template, then fill in your feedback.
    ```
@@ -117,7 +121,7 @@ When user selects "Investigate now":
 
 ### Step 4: Structure Output
 
-Write structured feedback to `.claude/reviewer-feedback.md`:
+Write structured feedback to `.review/<branch>/reviewer-feedback.md`:
 
 ```markdown
 # Reviewer Feedback
@@ -170,11 +174,11 @@ Display summary to reviewer:
 - 🟢 Nit: <count>
 - 💡 Suggestions: <count>
 
-**Output:** `.claude/reviewer-feedback.md`
+**Output:** `.review/<branch>/reviewer-feedback.md`
 
 **Next step:** Run `/cr-3-review` to generate AI review and merge with your feedback.
 ```
 
 ## Output Files
 
-- `.claude/reviewer-feedback.md` - Structured feedback (NOT committed)
+- `.review/<branch>/reviewer-feedback.md` - Structured feedback (NOT committed)

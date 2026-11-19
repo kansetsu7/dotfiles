@@ -12,6 +12,7 @@
       "Bash(git merge-base:*)",
       "Bash(git show:*)",
       "Bash(git rev-parse:*)",
+      "Bash(~/.local/bin/review-target)",
       "Bash(bundle exec ruby -I test:*)",
       "Bash(ruby -I test:*)",
       "Bash(cop master...:*)",
@@ -23,6 +24,7 @@
       "Skill(code-review-criteria)",
       "Read(~/.claude/skills/**)",
       "Edit(.claude/**)",
+      "Edit(.review/**)",
       "mcp__gitlab__*"
     ],
     "deny": [],

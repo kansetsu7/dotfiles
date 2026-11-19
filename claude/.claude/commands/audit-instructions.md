@@ -75,8 +75,8 @@ to it, e.g. `scripts/detect-branch-base.sh`), not the repo root.
 A path that fails to resolve is a finding **only if it is meant to exist in
 this repo**. Three classes are expected to be absent and are not findings:
 
-- **Generated artifacts** — `.claude/plan.md`, `.claude/fix-plan.md`,
-  `.claude/code-review.md`; created by a workflow, not committed.
+- **Generated artifacts** — `.claude/plan.md`, `.review/<branch>/fix-plan.md`,
+  `.review/<branch>/code-review.md`; created by a workflow, not committed.
 - **Target-repo files** — `docs/README.md`, `docs/rails_testing_philosophy.md`;
   they live in the project being worked on, not in dotfiles.
 - **URLs and placeholders** — `<slug>`, `{name}`, `https://…`.

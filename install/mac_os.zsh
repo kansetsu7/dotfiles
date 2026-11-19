@@ -36,6 +36,9 @@ stow --verbose \
   lazydocker \
   claude \
 
+# No folding: installers write into ~/.local/bin (see install/docker.zsh).
+stow --verbose --no-folding --restow bin
+
 # lazydocker: pick the OS-specific config (its `up`/`upService` templates use
 # absolute paths that differ per OS — see lazydocker/.config/lazydocker/configs/).
 ln -sf configs/mac/config.yml $HOME/.config/lazydocker/config.yml

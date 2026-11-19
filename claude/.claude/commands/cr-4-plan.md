@@ -6,13 +6,17 @@ Analyze the code review and produce a comprehensive fix plan.
 
 ## Prerequisites
 
-- `.claude/code-review.md` must exist with human decisions filled in
+- Run `~/.local/bin/review-target` to locate review files. It prints `BRANCH`
+  (current branch minus any `-fork` suffix) and `REVIEW_DIR`; `.review/<branch>/`
+  below means that `REVIEW_DIR`, relative to the repo root. If it exits non-zero,
+  show its error and stop
+- `.review/<branch>/code-review.md` must exist with human decisions filled in
 
 ## Workflow
 
 ### Step 1: Read and Parse Review
 
-1. Read `.claude/code-review.md`
+1. Read `.review/<branch>/code-review.md`
 2. Parse all items across all priority sections (Blocking, Important, Nit, Suggestions)
 3. Categorize items by their Decision field:
    - **Accept** → will be planned
@@ -62,12 +66,12 @@ After collecting per-item reports:
 
 ### Step 4: Write Fix Plan
 
-Write the plan to `.claude/fix-plan.md`:
+Write the plan to `.review/<branch>/fix-plan.md`:
 
 ```markdown
 # Fix Plan
 
-**Source:** `.claude/code-review.md`
+**Source:** `.review/<branch>/code-review.md`
 **Date:** <date>
 **Accepted:** <count> | **Skipped:** <count> | **Needs Decision:** <count>
 
@@ -133,7 +137,7 @@ Items that are too complex for a simple fix and need discussion:
 Print a summary:
 
 ```
-Fix plan written to `.claude/fix-plan.md`
+Fix plan written to `.review/<branch>/fix-plan.md`
 
 <count> items planned in <count> groups
 <count> items skipped (Drop/Won't Fix)
