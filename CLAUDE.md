@@ -36,6 +36,12 @@ notes only when they match the machine you're actually on.
 - When suggesting package installs that land outside `/root`, remind about
   Dockerfile updates
 
+## Git History
+
+This is a personal repo that nobody else uses, so rewriting pushed history is
+always fine here (fixup/squash/amend/rebase, then `git push --force-with-lease`)
+— this overrides the global "never rewrite pushed history" rule.
+
 ## Structure
 
 - `nvim/` - Neovim configuration (stow target: `~/.config/nvim`)
