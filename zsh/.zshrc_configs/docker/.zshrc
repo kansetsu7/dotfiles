@@ -6,6 +6,10 @@ export NERV_PREFIX=nerv_
 export PATH="/root/npm-global/bin:$PATH"
 
 alias aba_site="amoeba_site $1"
+########################
+# Jump Into Config File
+########################
+alias df="cd $DOTFILE_PATH"
 
 # AI
 cl()  { _claude_in_container }

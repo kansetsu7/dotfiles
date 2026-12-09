@@ -12,6 +12,10 @@ export MAC_OS_PRYRC_PATH=$HOME/.config/pry/pryrc
 alias ld=lazydocker
 alias e3='sync_docker_image_clipboard; ~/proj/vm/docker-dev/edit/e3/start.sh'
 alias ob='~/Library/Mobile\ Documents/iCloud\~md\~obsidian/Documents/Obsidian\ Vault'
+########################
+# Jump Into Config File
+########################
+alias dfs="cd $DOTFILE_PATH"
 
 
 cl()  { CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 claude }

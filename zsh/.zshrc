@@ -314,7 +314,7 @@ alias dumpdbv='vi /current/edit/scripts/dump_db.sh'
 ########################
 # Jump Into Config File
 ########################
-alias df="cd $DOTFILE_PATH"
+# alias df="cd $DOTFILE_PATH"
 alias viz="cd $DOTFILE_PATH && vi zsh/.zshrc"
 alias vizz="cd $DOTFILE_PATH && vi zsh/.zshrc_configs/$OS_TYPE/.zshrc"
 alias vic="cd $DOTFILE_PATH && vi claude/.claude/CLAUDE.md"
