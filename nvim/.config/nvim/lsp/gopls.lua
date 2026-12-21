@@ -5,6 +5,9 @@
 return {
   settings = {
     gopls = {
+      -- lilith's DB integration tests sit behind `//go:build dbtest`; without
+      -- the tag gopls drops those files and hover/definition return nothing.
+      buildFlags = { "-tags=dbtest" },
       analyses = {
         unusedparams = true,
         shadow = true,
