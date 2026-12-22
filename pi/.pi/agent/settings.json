@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "defaultProvider": "anthropic",
   "defaultModel": "claude-opus-5-5",
   "defaultThinkingLevel": "high",
@@ -19,7 +19,7 @@
     "~/.claude/commands"
   ],
   "doubleEscapeAction": "tree",
-  "hideThinkingBlock": false,
+  "hideThinkingBlock": true,
   "deviceId": "63d54392-c4bb-4d09-b175-15407f80425c",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.9.0",
