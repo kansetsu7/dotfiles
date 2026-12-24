@@ -3,7 +3,7 @@
 echo 'You are in Mac OS...'
 echo 'Install developer tools in general'
 brew install stow node yarn fzf nvim git tig tmux httpie htop bat zoxide eza ripgrep wget gnu-sed gnu-time fd duf docker coreutils diff-so-fancy git-delta pandoc
-brew install jesseduffield/lazydocker/lazydocker
+brew install jesseduffield/lazydocker/lazydocker lazygit
 brew install jq yq
 brew install socat pngpaste  # clipboard image bridge into docker dev
 brew install go  # builds the merge-insights/doc-suggestions skill binary
