@@ -182,7 +182,7 @@ When editing files in the left column, check if related files need updates:
 | `commands/cr-4-plan.md` | `commands/cr-5-fix.md` |
 | `skills/merge-insights/main.go` | `skills/doc-suggestions/SKILL.md` (shares the binary via its `--docs`/`--open` mode) |
 | `bin/.local/bin/review-target` (output keys / `-fork` rule / `/` → `--` rule) | `bin/.local/bin/cr-1-notes` (parses `REVIEW_DIR`) and the review files' prerequisites in `skills/cr-2-feedback`, `skills/cr-3-review`, `commands/cr-4-plan.md`, `commands/cr-5-fix.md`, `commands/review-coaching-guide.md` |
-| `scripts/detect-branch-base.sh` (output keys / `METHOD` values) | `commands/mr-summary.md` (reads the keys and branches on `METHOD`/`CONFIDENCE`) |
+| `scripts/detect-branch-base.sh` (output keys / `METHOD` values) | `skills/pr/SKILL.md` (reads the keys and branches on `METHOD`/`CONFIDENCE`) |
 | `skills/merge-insights/main.go` (`classifyType` / classification regexes) | `skills/merge-insights/SKILL.md` (the verbatim "How MR types are classified" methodology block must match the code) |
 | `pi/.pi/agent/extensions/*/index.ts` (behaviour or env vars) | the sibling `README.md` (behaviour table + config table) and `test.mjs`. Every extension has a `README.md`. Verify mechanically: the `PI_*` names in `index.ts` must match those in `README.md` |
 | `pi/.pi/agent/extensions/force-session-name/` (name/location) | `pi/.pi/agent/extensions/session-header/README.md` (links to it as its companion) |
