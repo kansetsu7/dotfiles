@@ -20,9 +20,11 @@ mkdir -p $HOME/.docker
 # Claude Code sessions/credentials) into these.
 mkdir -p -m 700 $HOME/.gnupg $HOME/.claude
 
-cd ~/.dotfiles
+# ~/.dotfiles may be a symlink (e.g. -> proj/.dotfiles). Stow resolves it, so
+# its default target would be the real parent dir, not $HOME: pass --target.
+cd ~/.dotfiles || { echo '~/.dotfiles not found (clone or symlink the repo there)'; exit 1; }
 
-stow --verbose \
+stow --verbose --target="$HOME" \
   git \
   nvim \
   postgres \
@@ -37,7 +39,7 @@ stow --verbose \
   claude \
 
 # No folding: installers write into ~/.local/bin (see install/docker.zsh).
-stow --verbose --no-folding --restow bin
+stow --verbose --target="$HOME" --no-folding --restow bin
 
 # lazydocker: pick the OS-specific config (its `up`/`upService` templates use
 # absolute paths that differ per OS — see lazydocker/.config/lazydocker/configs/).
