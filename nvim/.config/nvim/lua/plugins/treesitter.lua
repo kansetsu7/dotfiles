@@ -1,174 +1,136 @@
--- https://www.lazyvim.org/plugins/treesitter
--- https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/plugins/treesitter.lua
+-- nvim-treesitter `main` branch (the rewrite). The old `master` API
+-- (`nvim-treesitter.configs`, `query_predicates`, modules like highlight /
+-- incremental_selection / textobjects in opts) no longer exists.
+-- https://github.com/nvim-treesitter/nvim-treesitter/tree/main
+--
+-- Requires the `tree-sitter` CLI to build parsers: `brew install tree-sitter-cli`
+
+local parsers = {
+  "bash",
+  "c",
+  "css",
+  "clojure",
+  "csv",
+  "diff",
+  "embedded_template",
+  "git_config",
+  "gitcommit",
+  "gitignore",
+  "go",
+  "gomod",
+  "gosum",
+  "gowork",
+  "html",
+  "javascript",
+  "jsdoc",
+  "json",
+  "lua",
+  "luadoc",
+  "luap",
+  "markdown",
+  "markdown_inline",
+  "python",
+  "query",
+  "regex",
+  "ruby",
+  "scss",
+  "sql",
+  "ssh_config",
+  "toml",
+  "tsx",
+  "typescript",
+  "vim",
+  "vimdoc",
+  "xml",
+  "yaml",
+}
+
+-- Filetypes that should keep vim regex syntax on top of treesitter highlighting
+local additional_regex_highlighting = { ruby = true }
 
 return {
-  -- Treesitter is a new parser generator tool that we can
-  -- use in Neovim to power faster and more accurate
-  -- syntax highlighting.
   {
     "nvim-treesitter/nvim-treesitter",
-    version = false, -- last release is way too old and doesn't work on Windows
+    branch = "main",
+    lazy = false, -- main branch does not support lazy-loading
     build = ":TSUpdate",
-    event = { "VeryLazy" },
-    init = function(plugin)
-      -- PERF: add nvim-treesitter queries to the rtp and it's custom query predicates early
-      -- This is needed because a bunch of plugins no longer `require("nvim-treesitter")`, which
-      -- no longer trigger the **nvim-treesitter** module to be loaded in time.
-      -- Luckily, the only things that those plugins need are the custom queries, which we make available
-      -- during startup.
-      require("lazy.core.loader").add_to_rtp(plugin)
-      require("nvim-treesitter.query_predicates")
-    end,
-    dependencies = {
-      {
-        "nvim-treesitter/nvim-treesitter-textobjects",
-        config = function()
-          -- When in diff mode, we want to use the default
-          -- vim text objects c & C instead of the treesitter ones.
-          local move = require("nvim-treesitter.textobjects.move") ---@type table<string,fun(...)>
-          local configs = require("nvim-treesitter.configs")
-          for name, fn in pairs(move) do
-            if name:find("goto") == 1 then
-              move[name] = function(q, ...)
-                if vim.wo.diff then
-                  local config = configs.get_module("textobjects.move")[name] ---@type table<string,string>
-                  for key, query in pairs(config or {}) do
-                    if q == query and key:find("[%]%[][cC]") then
-                      vim.cmd("normal! " .. key)
-                      return
-                    end
-                  end
-                end
-                return fn(q, ...)
-              end
-            end
+    config = function()
+      local ts = require("nvim-treesitter")
+      ts.setup()
+
+      -- Install missing parsers (async; no-op if already installed)
+      local installed = ts.get_installed()
+      local missing = vim.tbl_filter(function(lang)
+        return not vim.list_contains(installed, lang)
+      end, parsers)
+      if #missing > 0 then
+        if vim.fn.executable("tree-sitter") == 1 then
+          ts.install(missing)
+        else
+          vim.notify_once(
+            "tree-sitter CLI not found; cannot install parsers. Run: brew install tree-sitter-cli",
+            vim.log.levels.WARN
+          )
+        end
+      end
+
+      -- Highlighting (replaces `highlight = { enable = true }`)
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
+        callback = function(args)
+          local lang = vim.treesitter.language.get_lang(args.match)
+          if not lang or not pcall(vim.treesitter.start, args.buf, lang) then
+            return
+          end
+          if additional_regex_highlighting[args.match] then
+            vim.bo[args.buf].syntax = "on"
           end
         end,
-      },
-    },
-    cmd = { "TSUpdateSync", "TSUpdate", "TSInstall" },
-    keys = {
-      { "<c-space>", desc = "Increment selection" },
-      { "<bs>", desc = "Decrement selection", mode = "x" },
-    },
-    opts = {
-      highlight = {
-        enable = true,
-        additional_vim_regex_highlighting = { 'ruby' },
-      },
-      indent = { enable = false },
-      ensure_installed = {
-        "bash",
-        "c",
-        "css",
-        "clojure",
-        "csv",
-        "diff",
-        "embedded_template",
-        "git_config",
-        "gitcommit",
-        "gitignore",
-        "go",
-        "gomod",
-        "gosum",
-        "gowork",
-        "html",
-        "javascript",
-        "jsdoc",
-        "json",
-        "jsonc",
-        "lua",
-        "luadoc",
-        "luap",
-        "markdown",
-        "markdown_inline",
-        "python",
-        "query",
-        "regex",
-        "ruby",
-        "scss",
-        "sql",
-        "ssh_config",
-        "toml",
-        "tsx",
-        "typescript",
-        "vim",
-        "vimdoc",
-        "xml",
-        "yaml",
-      },
-      incremental_selection = {
-        enable = true,
-        keymaps = {
-          init_selection = "<C-space>",
-          node_incremental = "<C-space>",
-          scope_incremental = false,
-          node_decremental = "<bs>",
-        },
-      },
-      textobjects = {
-        move = {
-          enable = false,
-          goto_next_start = { ["]f"] = "@function.outer", ["]c"] = "@class.outer" },
-          goto_next_end = { ["]F"] = "@function.outer", ["]C"] = "@class.outer" },
-          goto_previous_start = { ["[f"] = "@function.outer", ["[c"] = "@class.outer" },
-          goto_previous_end = { ["[F"] = "@function.outer", ["[C"] = "@class.outer" },
-        },
-        swap = {
-          enable = true,
-          swap_next = {
-            [">e"] = "@parameter.inner",
-          },
-          swap_previous = {
-            ["<e"] = "@parameter.inner",
-          },
-        },
-      },
-      autopairs = {
-        enable = true,
-      },
-      matchup = {
-        enable = true, -- mandatory, false will disable the whole extension
-      },
-      context_commentstring = {
-        enable = true,
-        enable_autocmd = false,
-      },
-    },
-    config = function(_, opts)
-      if type(opts.ensure_installed) == "table" then
-        ---@type table<string, boolean>
-        local added = {}
-        opts.ensure_installed = vim.tbl_filter(function(lang)
-          if added[lang] then
-            return false
-          end
-          added[lang] = true
-          return true
-        end, opts.ensure_installed)
-      end
-      require("nvim-treesitter.configs").setup(opts)
+      })
+
+      -- Incremental selection (module removed; use Neovim's built-in `an` / `in`)
+      vim.keymap.set("n", "<C-space>", "van", { remap = true, desc = "Increment selection" })
+      vim.keymap.set("x", "<C-space>", "an", { remap = true, desc = "Increment selection" })
+      vim.keymap.set("x", "<bs>", "in", { remap = true, desc = "Decrement selection" })
+    end,
+  },
+
+  {
+    "nvim-treesitter/nvim-treesitter-textobjects",
+    branch = "main",
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+    event = "VeryLazy",
+    config = function()
+      require("nvim-treesitter-textobjects").setup({
+        move = { set_jumps = true },
+      })
+
+      local swap = require("nvim-treesitter-textobjects.swap")
+      vim.keymap.set("n", ">e", function()
+        swap.swap_next("@parameter.inner")
+      end, { desc = "Swap with next parameter" })
+      vim.keymap.set("n", "<e", function()
+        swap.swap_previous("@parameter.inner")
+      end, { desc = "Swap with previous parameter" })
     end,
   },
 
   -- Show context of the current function
   {
     "nvim-treesitter/nvim-treesitter-context",
-    -- event = "LazyFile",
     enabled = true,
     opts = { mode = "cursor", max_lines = 3 },
     keys = {
       {
         "<leader>ut",
         function()
-          local Util = require("lazyvim.util")
           local tsc = require("treesitter-context")
           tsc.toggle()
-          if Util.inject.get_upvalue(tsc.toggle, "enabled") then
-            Util.info("Enabled Treesitter Context", { title = "Option" })
-          else
-            Util.warn("Disabled Treesitter Context", { title = "Option" })
-          end
+          vim.notify(
+            "Treesitter Context " .. (tsc.enabled() and "enabled" or "disabled"),
+            vim.log.levels.INFO,
+            { title = "Option" }
+          )
         end,
         desc = "Toggle Treesitter Context",
       },
@@ -178,7 +140,6 @@ return {
   -- Automatically add closing tags for HTML and JSX
   {
     "windwp/nvim-ts-autotag",
-    -- event = "LazyFile",
     opts = {},
   },
 }
