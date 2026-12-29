@@ -10,24 +10,12 @@ local function get_migration_version()
   end
 end
 
--- Function to send command to tmux pane or open a new one
-local function send_to_tmux(command)
-  -- Check if vim-tmux-runner is available
-  if vim.fn.exists(":VtrSendCommand") == 2 then
-    vim.cmd("VtrSendCommand! " .. command) -- Send to existing pane
-  else
-    -- If no existing pane, create one and send command
-    vim.cmd("VtrOpenRunner") -- Open tmux pane
-    vim.cmd("VtrSendCommand! " .. command)
-  end
-end
-
 -- Main function to redo a migration
 function RedoMigration()
   local version = get_migration_version()
   if version then
     local command = "be rails db:migrate:redo VERSION=" .. version
-    send_to_tmux(command)
+    require("config.runner").send(command)
     vim.notify("Redoing migration: " .. version, vim.log.levels.INFO)
   end
 end

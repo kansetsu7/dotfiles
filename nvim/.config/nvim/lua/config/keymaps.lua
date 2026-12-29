@@ -66,16 +66,19 @@ keymap('', "<Up>", "gk", {})
 
 -- --  Vim Tmux Navigator
 -- -- vim.g['tmux_navigator_disable_when_zoomed'] = 1
--- " Vim Tmux Runner
-vim.keymap.set("n", "<leader>ar", ":!tmux display-panes<CR> :VtrAttachToPane<CR>")
-vim.keymap.set("n", "<leader>kr", ":VtrKillRunner<CR>")
-vim.keymap.set("n", "<leader>ur", ":VtrUnsetRunnerPane<CR>")
-vim.keymap.set("n", "<leader>sl", ":VtrSendLinesToRunner<CR>")
-vim.keymap.set(
-    "n",
-    "<leader>rc",
-    ":VtrUnsetRunnerPane<CR>:VtrOpenRunner {'orientation': 'v', 'percentage': 15, 'cmd': 'rc'}<CR>"
-)
+-- Runner pane (Rex, or vim-tmux-runner inside tmux)
+local runner = require("config.runner")
+vim.keymap.set("n", "<leader>ar", runner.attach)
+vim.keymap.set("n", "<leader>kr", runner.kill)
+vim.keymap.set("n", "<leader>ur", runner.unset)
+vim.keymap.set("n", "<leader>sl", function()
+    local first = vim.fn.line(".")
+    runner.send_lines(first, math.min(first + vim.v.count1 - 1, vim.fn.line("$")))
+end)
+vim.keymap.set("n", "<leader>rc", function()
+    runner.unset()
+    runner.open({ ratio = 15, cmd = "rc" })
+end)
 
 -- start interactive EasyAlign in visual mode
 vim.keymap.set("v", "<Enter>", "<Plug>(EasyAlign)")
@@ -197,7 +200,8 @@ keymap("n", "<Leader>gB", ":Telescope git_branches<CR>", opts)
 -- keymap('n', "<localleader>ns", ":call abagile#clj#sort_require_ns()<CR>", opts)
 
 -- Vim Test
-vim.g["test#strategy"] = "vtr"
+vim.g["test#custom_strategies"] = { runner = runner.send }
+vim.g["test#strategy"] = vim.env.TMUX and "vtr" or "runner"
 vim.g['test#go#gotest#options'] = '-v'
 
 keymap("n", "<leader>tn", ":TestNearest<CR>", opts)
