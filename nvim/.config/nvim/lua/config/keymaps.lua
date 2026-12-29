@@ -23,10 +23,9 @@ keymap("v", "p", "\"_dP", opts) -- Don't copy the contents of an overwritten sel
 -- keymap("n", "ss", '"_dd', opts)
 
 -- " navigating
-keymap("n", "<C-h>", ":lua require('nvim-tmux-navigation').NvimTmuxNavigateLeft()<CR>", opts)
-keymap("n", "<C-j>", ":lua require('nvim-tmux-navigation').NvimTmuxNavigateDown()<CR>", opts)
-keymap("n", "<C-k>", ":lua require('nvim-tmux-navigation').NvimTmuxNavigateUp()<CR>", opts)
-keymap("n", "<C-l>", ":lua require('nvim-tmux-navigation').NvimTmuxNavigateRight()<CR>", opts)
+for _, key in ipairs({ "h", "j", "k", "l" }) do
+    vim.keymap.set("n", "<C-" .. key .. ">", function() require("config.navigate").go(key) end, opts)
+end
 keymap("n", "<C-\\>", ":lua require('nvim-tmux-navigation').NvimTmuxNavigateLastActive()<CR>", opts)
 keymap('i', "<C-h>", "<Left>",  opts)
 keymap('i', "<C-j>", "<Down>",  opts)

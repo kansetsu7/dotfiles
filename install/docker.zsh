@@ -9,7 +9,7 @@ echo 'You are in Docker...'
 echo 'Install developer tools in general'
 echo 'Setup Development Perferences (Nvim, Zim...)...'
 
-folders=("git" "tig" "nvim" "pry" "tmux" "tmuxinator" "ctags" "ruby" "lazygit" "lazydocker")
+folders=("git" "tig" "nvim" "pry" "tmux" "tmuxinator" "ctags" "ruby" "lazygit" "lazydocker" "rex")
 
 for folder in "${folders[@]}"; do
   mkdir -p /root/.config/$folder
@@ -32,6 +32,7 @@ stow --verbose \
   git \
   nvim \
   readline \
+  rex \
   ruby \
   tmux \
   zsh \

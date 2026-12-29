@@ -10,7 +10,7 @@ brew install go  # builds the merge-insights/doc-suggestions skill binary
 
 echo 'Setup Development Perferences (Nvim, Zim...)...'
 
-folders=("git" "tig" "nvim" "pry" "tmux" "tmuxinator" "ctags" "ruby" "lazydocker")
+folders=("git" "tig" "nvim" "pry" "tmux" "tmuxinator" "ctags" "ruby" "lazydocker" "rex")
 
 for folder in "${folders[@]}"; do
   mkdir -p $HOME/.config/"$folder"
@@ -29,6 +29,7 @@ stow --verbose --target="$HOME" \
   nvim \
   postgres \
   readline \
+  rex \
   ruby \
   tmux \
   zsh \
