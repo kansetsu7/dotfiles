@@ -1,6 +1,6 @@
 # Migrating from iTerm2 + tmux to Rex
 
-Status: this Mac and local `e3` are set up. See [Order](#order) for what is left.
+Status: all four places are set up and tmux is removed from dotfiles. See [Order](#order) for what is left.
 Written 2026-12-29 against Rex 1.0.1.
 
 ## Goal
@@ -11,7 +11,7 @@ four hosts in one Rex window, and tmux is no longer needed.
 | Place | Today | After (Rex host) |
 | --- | --- | --- |
 | Local Mac | iTerm2 + tmux | This Mac |
-| Local docker-dev | `e3` → tmux | `e3` |
+| Local docker-dev | `e3` → tmux | `andre-e3` |
 | Remote Mac | ssh + tmux | `code-review-agent` (already works) |
 | Remote docker-dev | ssh → docker → tmux | `e3-remote` |
 
@@ -133,12 +133,13 @@ cat ~/.ssh/id_ed25519.pub | ssh -T code-review-agent@100.64.0.33 \
   "/opt/homebrew/bin/docker exec -i e3 sh -c 'umask 077; cat >> /root/.config/rex-ssh/authorized_keys'"
 ```
 
-Add the hosts. The socket path is required because of `XDG_RUNTIME_DIR`:
+Add the hosts, here or in the app. The socket path is required because of
+`XDG_RUNTIME_DIR`. Add each address once: with two entries for the same one,
+`rex hosts check` sometimes reports the second as down.
 
 ```sh
-rex hosts add e3 ssh://e3/run/user/0/rex/server.sock
+rex hosts add andre-e3 ssh://e3/run/user/0/rex/server.sock
 rex hosts add e3-remote ssh://e3-remote/run/user/0/rex/server.sock
-rex hosts remove review-agent   # duplicate of code-review-agent
 rex hosts check
 ```
 
@@ -202,7 +203,7 @@ Your tmux had one `work` session with 7 windows mixing four projects. In Rex:
 `Ctrl-h/j/k/l` still moves across nvim splits and panes, as in tmux:
 
 - Rex (`rex/.config/rex/init.lua`) moves focus, or passes the key to the program
-  if the pane runs nvim, fzf, tmux, docker or ssh.
+  if the pane runs nvim, fzf, docker or ssh.
 - nvim (`lua/config/navigate.lua`) hands focus back to Rex at the edge of its
   splits, and stays put while its pane is zoomed.
 - As in tmux, `Ctrl-l` in a shell moves right; it does not clear the screen.
@@ -234,17 +235,8 @@ You rarely need it: sessions persist, so a layout is built once.
 
 ### Removing tmux
 
-Pairing is not its only user, but everything else has a replacement:
-
-| Uses tmux | Action |
-| --- | --- |
-| `pairh`, `pairg`, `docker-attach` | Delete |
-| `tx`, `start_all_server`, `t` / `work` / `deploy` aliases, `tmuxinator/work.yml` | Delete (see helper above) |
-| `FZF_TMUX=1` in `.zshrc` | Delete; fzf already ignores it outside tmux |
-| `tmux` calls in `sc()` | Delete; already skipped outside tmux |
-| nvim runner: `<leader>ar/kr/ur/sl/rc`, `:RedoMigration` and vim-test (`<leader>t*`) | **Done** in `lua/config/runner.lua`: uses tmux inside tmux, Rex otherwise. When tmux goes, delete its `in_tmux()` branches, the `"vtr"` strategy in `keymaps.lua` and the `vim-tmux-runner` plugin |
-| nvim `nvim-tmux-navigation` | **Done** for `Ctrl-h/j/k/l` in `lua/config/navigate.lua`. When tmux goes, delete its tmux branch, the plugin, and the `Ctrl-\\` and `Ctrl-Space` maps |
-| `install/docker.zsh`, `install/mac_os.zsh` | Remove the `tmux` stow entry and the tpm block; remove `tmux` from the Mac `brew install` |
+Done in dotfiles: the `tmux` package, its install steps, the pairing and layout
+helpers, the tmuxinator aliases, and the tmux parts of the nvim config.
 
 The tmux binary stays in the e3 image because it comes from the shared e2
 `Dockerfile`. It is harmless there.
@@ -274,11 +266,10 @@ every host shown in it; set them again only on a Mac where you use the app itsel
       After each container start, open one pane first and enter the GPG
       passphrase; until then every new shell asks for it.
 - [x] 4. Rewrite the nvim runner shortcuts for Rex (works in tmux too until then).
-- [ ] 5. Remote Mac: update dotfiles; switch docker-dev from `master` to
-      `feature/docker-dev-e3` (e3 doesn't exist on `master`); create the empty
-      `development-cache-amoeba` and `development-cache-angel` volumes, run e3's
-      `1-build.sh` and `2-config.sh`, start `e3`, then do step 2 for `e3-remote`.
-- [ ] 6. After two good weeks, remove tmux from dotfiles and uninstall iTerm2.
+- [x] 5. Remote Mac: dotfiles, docker-dev on `feature/docker-dev-e3`, e3 image,
+      `e3-home` volume, and `e3-remote` connected.
+- [x] 6. Remove tmux from dotfiles.
+- [ ] Uninstall iTerm2 when it is no longer needed.
 - [ ] 7. **Final: tutorial on Rex sessions, tabs and splits**, given by the agent
       once everything above is done. Hands-on, using the real setup:
   - when to use a host, session, tab, split or floating pane
@@ -288,8 +279,8 @@ every host shown in it; set them again only on a Mac where you use the app itsel
   - seeing which agent needs attention, and what survives a disconnect or restart
   - the nvim runner shortcuts in Rex
 
-To go back before order step 6: run `docker rm -f e3`, revert the e3 changes,
-rebuild, and run `e3`.
+To go back: revert the tmux removal commit here and stow `tmux` again, run
+`docker rm -f e3`, revert the e3 changes, rebuild, and run `e3`.
 
 ## Tested and not tested
 
@@ -304,10 +295,11 @@ Tested locally in throwaway containers built from `abagile/edit3`:
 - `Ctrl-h/j/k/l` on this Mac (Rex and tmux) and inside `e3`
 - The real `e3`: connects from Rex, and `yolo` cannot reach its socket
 - The finished local setup, checked by hand in the app
+- `e3-remote` from this Mac: connection, `Ctrl-h/j/k/l`, `,rc` with a real Rails
+  console, and `yolo` cannot reach its socket
 
 Not tested:
 
-- The full `e3-remote` connection (only that Docker answers over SSH)
 - Pasting images. Locally the existing `socat` bridge should still work; on the
   remote it would read the remote Mac's clipboard, not yours
 
