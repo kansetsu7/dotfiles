@@ -20,8 +20,8 @@
 
 () {
   emulate -L zsh -o extended_glob
-  local eva_green='40'
-  local eva_purple='135'
+  local eva_green='#00d700'
+  local eva_purple='#af5fff'
 
   # Unset all configuration options. This allows you to apply configuration changes without
   # restarting zsh. Edit ~/.p10k.zsh and type `source ~/.p10k.zsh`.
@@ -190,7 +190,7 @@
 
   ################################[ prompt_char: prompt symbol ]################################
   # Green prompt symbol if the last command succeeded.
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND=76
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND=$eva_green
   # Red prompt symbol if the last command failed.
   typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND=196
   # Default prompt symbol.
@@ -371,7 +371,7 @@
       # Styling for up-to-date Git status.
       local       meta='%f'     # default foreground
       # local      clean='%76F'   # green foreground
-      local      clean='%135F'  # eva_purple
+      local      clean='%F{#af5fff}'  # eva_purple
       local   modified='%178F'  # yellow foreground
       local  untracked='%39F'   # blue foreground
       local conflicted='%196F'  # red foreground
