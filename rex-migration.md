@@ -1,6 +1,6 @@
 # Migrating from iTerm2 + tmux to Rex
 
-Status: nvim runner shortcuts done (uncommitted); everything else is still a plan.
+Status: this Mac and local `e3` are set up. See [Order](#order) for what is left.
 Written 2026-12-29 against Rex 1.0.1.
 
 ## Goal
@@ -199,25 +199,18 @@ Your tmux had one `work` session with 7 windows mixing four projects. In Rex:
 | Sidebar / activity | – | `Cmd-/` / `Cmd-.` |
 | Everything else | – | `Shift-Cmd-P` |
 
-`Ctrl-h/j/k/l` should keep moving across nvim splits **and** Rex panes, as in
-tmux. Two parts are needed:
+`Ctrl-h/j/k/l` still moves across nvim splits and panes, as in tmux:
 
-- Rex: a binding that moves focus, or passes the key through when the pane runs
-  nvim (or another program that uses these keys).
-- nvim: at the edge of its own splits, ask Rex to focus the next pane.
+- Rex (`rex/.config/rex/init.lua`) moves focus, or passes the key to the program
+  if the pane runs nvim, fzf, tmux, docker or ssh.
+- nvim (`lua/config/navigate.lua`) hands focus back to Rex at the edge of its
+  splits, and stays put while its pane is zoomed.
+- As in tmux, `Ctrl-l` in a shell moves right; it does not clear the screen.
 
 ### Config: only what Rex has no key for
 
-New stow package `rex/.config/rex/init.lua`:
-
-```lua
-for _, d in ipairs({ "left", "right", "up", "down" }) do
-  rex.bind("ctrl+cmd+" .. d, "pane.resize", { direction = d })
-end
-rex.bind("ctrl+cmd+=", "pane.balance")
-```
-
-Add `rex` to the stow lists in `install/mac_os.zsh` and `install/docker.zsh`.
+The `rex` stow package adds `Ctrl-h/j/k/l` (above), `Ctrl-Cmd-arrows` to resize
+and `Ctrl-Cmd-=` to balance. Both install scripts stow it.
 Each Rex server reads its own copy; run `rex config reload` on that machine
 after a change. Use the defaults for two weeks before adding more.
 
@@ -250,7 +243,7 @@ Pairing is not its only user, but everything else has a replacement:
 | `FZF_TMUX=1` in `.zshrc` | Delete; fzf already ignores it outside tmux |
 | `tmux` calls in `sc()` | Delete; already skipped outside tmux |
 | nvim runner: `<leader>ar/kr/ur/sl/rc`, `:RedoMigration` and vim-test (`<leader>t*`) | **Done** in `lua/config/runner.lua`: uses tmux inside tmux, Rex otherwise. When tmux goes, delete its `in_tmux()` branches, the `"vtr"` strategy in `keymaps.lua` and the `vim-tmux-runner` plugin |
-| nvim `nvim-tmux-navigation` | Replace with the Rex-aware `Ctrl-h/j/k/l` maps |
+| nvim `nvim-tmux-navigation` | **Done** for `Ctrl-h/j/k/l` in `lua/config/navigate.lua`. When tmux goes, delete its tmux branch, the plugin, and the `Ctrl-\\` and `Ctrl-Space` maps |
 | `install/docker.zsh`, `install/mac_os.zsh` | Remove the `tmux` stow entry and the tpm block; remove `tmux` from the Mac `brew install` |
 
 The tmux binary stays in the e3 image because it comes from the shared e2
@@ -268,14 +261,18 @@ Preview with `rex skill setup --dry-run`.
 - Terminal → Permissions → **Clipboard read access**: allow, or pasting in nvim
   may prompt or hang.
 
+Rex saves these in macOS preferences (`com.superlogical.rex`), not in
+`init.lua`, so stow does not carry them. They belong to the app, so they apply to
+every host shown in it; set them again only on a Mac where you use the app itself.
+
 ## Order
 
-- [ ] 1. Apply step 4 and use Rex for the local and remote Mac.
-- [ ] 2. Add the `rex` stow package, with `Ctrl-h/j/k/l` moving across nvim
+- [x] 1. Apply step 4 and use Rex for the local and remote Mac.
+- [x] 2. Add the `rex` stow package, with `Ctrl-h/j/k/l` moving across nvim
       splits and Rex panes, and learn the default keys.
-- [ ] 3. Apply step 1, rebuild with `src/build/edit/e3/1-build.sh`, run `e3`,
-      then do step 2 for `e3`. The old `e3` container is already gone (it exited
-      cleanly on 2026-12-29 at 12:09).
+- [x] 3. Apply steps 1 and 2 to local `e3`.
+      After each container start, open one pane first and enter the GPG
+      passphrase; until then every new shell asks for it.
 - [x] 4. Rewrite the nvim runner shortcuts for Rex (works in tmux too until then).
 - [ ] 5. Remote Mac: update dotfiles; switch docker-dev from `master` to
       `feature/docker-dev-e3` (e3 doesn't exist on `master`); create the empty
@@ -304,12 +301,13 @@ Tested locally in throwaway containers built from `abagile/edit3`:
 - The `yolo` socket problem and its fix
 - The layout helper's `rex` commands
 - The nvim runner shortcuts on this Mac, in both Rex and tmux
+- `Ctrl-h/j/k/l` on this Mac (Rex and tmux) and inside `e3`
+- The real `e3`: connects from Rex, and `yolo` cannot reach its socket
+- The finished local setup, checked by hand in the app
 
 Not tested:
 
 - The full `e3-remote` connection (only that Docker answers over SSH)
-- The nvim runner shortcuts inside `e3`
-- The new key bindings in the app (they pass `rex config check`)
 - Pasting images. Locally the existing `socat` bridge should still work; on the
   remote it would read the remote Mac's clipboard, not yours
 
