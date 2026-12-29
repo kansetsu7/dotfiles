@@ -82,17 +82,14 @@ sc() {
       default)
         echo -e "${hl}swap to use 'default' cache folder${nc}"
         ln -s /cache-default /cache
-        [ -n "$TMUX" ] && tmux set-option -g @cache-name 'cache-default'
         ;;
       amoeba|aba)
         echo "${hl}swap to use 'amoeba' cache folder${nc}"
         ln -s /cache-amoeba /cache
-        [ -n "$TMUX" ] && tmux set-option -g @cache-name 'cache-amoeba'
         ;;
       angel)
         echo "${hl}swap to use 'angel' cache folder${nc}"
         ln -s /cache-angel /cache
-        [ -n "$TMUX" ] && tmux set-option -g @cache-name 'cache-angel'
         ;;
       *)
         echo "${err}Error: cache '$1' not exists, please try again!${nc}"

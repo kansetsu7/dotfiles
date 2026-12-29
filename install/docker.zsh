@@ -9,7 +9,7 @@ echo 'You are in Docker...'
 echo 'Install developer tools in general'
 echo 'Setup Development Perferences (Nvim, Zim...)...'
 
-folders=("git" "tig" "nvim" "pry" "tmux" "tmuxinator" "ctags" "ruby" "lazygit" "lazydocker" "rex")
+folders=("git" "tig" "nvim" "pry" "ctags" "ruby" "lazygit" "lazydocker" "rex")
 
 for folder in "${folders[@]}"; do
   mkdir -p /root/.config/$folder
@@ -34,7 +34,6 @@ stow --verbose \
   readline \
   rex \
   ruby \
-  tmux \
   zsh \
   credentials \
   lazygit \
@@ -46,14 +45,6 @@ stow --verbose \
 # lazydocker: pick the OS-specific config (its `up`/`upService` templates use
 # absolute paths that differ per OS — see lazydocker/.config/lazydocker/configs/).
 ln -sf configs/docker/config.yml /root/.config/lazydocker/config.yml
-
-# https://github.com/tmux-plugins/tpm
-if [[ ! -d /root/.config/tmux/plugins/tpm ]]; then
-  echo 'Setup Tmux Plugin Manager(TMP)...'
-  git clone https://github.com/tmux-plugins/tpm /root/.config/tmux/plugins/tpm
-  tmux source /root/.config/tmux/tmux.conf
-  echo 'Please Press tmux prefix key + I to install tmux plugins'
-fi
 
 # forced to provide $ZDOTDDIR here or it will have error at first time loading -> "Failed to source /root/.config/zsh/.zimrc"
 ZDOTDIR=/root source /root/.zshrc

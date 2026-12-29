@@ -9,7 +9,7 @@ dump_db() {
 }
 
 # bridge mac clipboard images into docker dev (Claude Code Ctrl+V paste) {{{
-# Text sync is handled by OSC 52 (nvim/tmux/lazygit), but images can't ride
+# Text sync is handled by OSC 52 (nvim/lazygit), but images can't ride
 # OSC 52 — the container's fake `xclip` (bin/.local/bin/xclip) fetches them
 # from these listeners instead. Requires: brew install socat pngpaste
 socat_started() {
@@ -145,25 +145,6 @@ nrw() {
 
   echo "run npm for $asuka_path, set NERV_BASE=$folder_name"
   cd $asuka_path && DEV_DARK_MODE=true NERV_BASE=/${=folder_name} npm run watch
-}
-
-start_all_server() {
-  tmux splitw -v -p 80 \; selectp -U \; splitw -h -p 66 \; splitw -h -p 50 \;
-  tmux send-keys -t 1 C-z 'nrw' Enter
-  tmux send-keys -t 2 C-z 'cjn' Enter
-  tmux send-keys -t 3 C-z 'bundle exec rake sneakers:run' Enter
-  tmux send-keys -t 4 C-z 'rpu' Enter
-}
-
-docker-attach() {  # pair host must have this
-  # CONTAINER=$(docker ps --format "{{.Names}}" | grep "^edit" | head -n 1)
-  CONTAINER='e3'
-  if [ -n "$CONTAINER" ]; then
-    echo "Connecting to container $CONTAINER..."
-    docker exec -it $CONTAINER tmux attach || echo "No tmux session in container $CONTAINER"
-  else
-    echo "Error: no container start with 'edit-' found running"
-  fi
 }
 
 playwright_report() {

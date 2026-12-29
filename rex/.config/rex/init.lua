@@ -6,7 +6,7 @@ local directions = { h = "left", j = "down", k = "up", l = "right" }
 -- `ssh` are here because the pane can't see what runs at the other end.
 local passthrough = {
   nvim = true, vim = true, vi = true, view = true, vimdiff = true,
-  fzf = true, tmux = true, docker = true, ssh = true,
+  fzf = true, docker = true, ssh = true,
 }
 
 local function handles_keys_itself()

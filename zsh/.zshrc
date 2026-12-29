@@ -92,12 +92,6 @@ export LC_CTYPE=en_US.UTF-8
 
 export EDITOR='nvim'
 
-# pair {{{
-# pairg() { ssh -t $1 ssh -o 'StrictHostKeyChecking=no' -o 'UserKnownHostsFile=/dev/null' -p $2 -t ${3:-vagrant}@localhost 'tmux attach' } # pair in mac env
-pairh() { ssh -S none -o 'ExitOnForwardFailure=yes' -R $2\:localhost:22 -t $1 'watch -en 10 who' }
-pairg() { ssh -t $1 ssh -o 'StrictHostKeyChecking=no' -o 'UserKnownHostsFile=/dev/null' -p $2 -t ${3:-vagrant}@localhost ${4:-'zsh -il -c docker-attach'} } # pair in docker env
-# }}}
-
 # Use nvim
 alias e='nvim'
 alias vdiff='nvim -d'
@@ -295,11 +289,6 @@ alias rwh='NERV_BASE=/nerv_hk npm run watch'
 alias rwc='NERV_BASE=/nerv_ck npm run watch'
 alias rws='NERV_BASE=/nerv_sg npm run watch'
 
-# Tmuxinator
-alias t='tmuxinator'
-alias work='t s work'
-alias deploy='t s deploy'
-
 # DevOps
 alias dk='docker'
 alias dco='docker compose'
@@ -349,7 +338,6 @@ bindkey '^e' end-of-line
 bindkey '^f' vi-forward-word
 bindkey '^b' vi-backward-word
 
-export FZF_TMUX=1
 # https://github.com/sharkdp/fd#integration-with-other-programs
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git --color=always'
 export FZF_DEFAULT_OPTS="--ansi"

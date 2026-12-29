@@ -1,17 +1,11 @@
 -- ctrl-h/j/k/l across nvim splits and the panes around nvim. Rex passes these
 -- keys through to nvim (see `rex/.config/rex/init.lua`), so nvim has to hand
--- focus back at the edge. Inside tmux, nvim-tmux-navigation does the same job.
+-- focus back at the edge.
 local M = {}
 
-local tmux_functions = {
-  h = "NvimTmuxNavigateLeft",
-  j = "NvimTmuxNavigateDown",
-  k = "NvimTmuxNavigateUp",
-  l = "NvimTmuxNavigateRight",
-}
 local rex_directions = { h = "left", j = "down", k = "up", l = "right" }
 
--- Stay put when the pane is zoomed, like `disable_when_zoomed` in tmux.
+-- Stay put when the pane is zoomed.
 local rex_focus = [[
   local view = rex.session.view{}
   for _, window in ipairs(view.windows) do
@@ -22,10 +16,6 @@ local rex_focus = [[
 ]]
 
 function M.go(key)
-  if vim.env.TMUX then
-    require("nvim-tmux-navigation")[tmux_functions[key]]()
-    return
-  end
   local before = vim.api.nvim_get_current_win()
   vim.cmd.wincmd(key)
   if vim.api.nvim_get_current_win() == before and vim.env.REX_BLOCK then

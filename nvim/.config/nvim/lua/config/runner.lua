@@ -1,16 +1,11 @@
 -- Runner pane: a terminal pane next to nvim that receives commands and lines.
--- Inside tmux this delegates to vim-tmux-runner; otherwise it drives Rex.
--- Once tmux is gone, drop the `in_tmux()` branches and the plugin.
+-- Drives Rex through its CLI.
 local M = {}
 
--- Same as VTR's default: clear the input line, then the screen.
+-- Clear the input line, then the screen.
 local CLEAR = "\21\12"
 
 local runner = nil
-
-local function in_tmux()
-  return vim.env.TMUX ~= nil and vim.env.TMUX ~= ""
-end
 
 local function notify(message)
   vim.notify("Runner: " .. message, vim.log.levels.ERROR)
@@ -18,7 +13,7 @@ end
 
 local function rex(...)
   if not vim.env.REX_BLOCK or vim.fn.executable("rex") == 0 then
-    notify("not inside tmux or Rex")
+    notify("not inside Rex")
     return nil
   end
   local result = vim.system({ "rex", ... }, { text = true }):wait()
@@ -74,11 +69,6 @@ end
 
 function M.open(opts)
   opts = opts or {}
-  if in_tmux() then
-    vim.fn.execute(("VtrOpenRunner {'orientation': 'v', 'percentage': %d, 'cmd': '%s'}"):format(
-      opts.ratio or 20, opts.cmd or ""))
-    return
-  end
   if runner_alive() then
     return
   end
@@ -97,10 +87,6 @@ function M.open(opts)
 end
 
 function M.send(command)
-  if in_tmux() then
-    vim.fn.VtrSendCommand(command, 1)
-    return
-  end
   M.open()
   if runner then
     send_raw(CLEAR .. command .. "\r")
@@ -108,10 +94,6 @@ function M.send(command)
 end
 
 function M.send_lines(first, last)
-  if in_tmux() then
-    vim.cmd(("%d,%dVtrSendLinesToRunner"):format(first, last))
-    return
-  end
   if not runner_alive() then
     runner = nil
     notify("no pane attached")
@@ -130,11 +112,6 @@ function M.send_lines(first, last)
 end
 
 function M.attach()
-  if in_tmux() then
-    vim.fn.system({ "tmux", "display-panes" })
-    vim.cmd("VtrAttachToPane")
-    return
-  end
   local panes, err = sibling_panes()
   if not panes then
     if err then
@@ -160,17 +137,10 @@ function M.attach()
 end
 
 function M.unset()
-  if in_tmux() then
-    vim.cmd("VtrUnsetRunnerPane")
-  end
   runner = nil
 end
 
 function M.kill()
-  if in_tmux() then
-    vim.cmd("VtrKillRunner")
-    return
-  end
   if not runner_alive() then
     runner = nil
     notify("no pane attached")

@@ -23,8 +23,8 @@ alias ecc='cd /project/everything-claude-code'
 # SSH agent
 # Skip in sandbox: ~/.ssh isn't mounted and there are no keys to load.
 # Prefer the Mac's agent forwarded by Colima/Docker Desktop (compose sets
-# SSH_AUTH_SOCK). Fall back to a per-container agent shared across tmux
-# windows when the forwarded socket is missing or stale (e.g. after
+# SSH_AUTH_SOCK). Fall back to a per-container agent shared across
+# shells when the forwarded socket is missing or stale (e.g. after
 # `colima restart` without recreating the container).
 # ssh-add -l exit 2 = no agent reachable; 0/1 = agent is fine.
 # Fallback socket lives in /tmp because ~/.ssh may be a bind-mount on a

@@ -26,7 +26,6 @@ keymap("v", "p", "\"_dP", opts) -- Don't copy the contents of an overwritten sel
 for _, key in ipairs({ "h", "j", "k", "l" }) do
     vim.keymap.set("n", "<C-" .. key .. ">", function() require("config.navigate").go(key) end, opts)
 end
-keymap("n", "<C-\\>", ":lua require('nvim-tmux-navigation').NvimTmuxNavigateLastActive()<CR>", opts)
 keymap('i', "<C-h>", "<Left>",  opts)
 keymap('i', "<C-j>", "<Down>",  opts)
 keymap('i', "<C-k>", "<Up>",    opts)
@@ -63,9 +62,7 @@ keymap('', "<Up>", "gk", {})
 -- -- " Don't copy the contents of an overwritten selection.
 -- keymap("v", "p", '"_dP', opts)
 
--- --  Vim Tmux Navigator
--- -- vim.g['tmux_navigator_disable_when_zoomed'] = 1
--- Runner pane (Rex, or vim-tmux-runner inside tmux)
+-- Runner pane
 local runner = require("config.runner")
 vim.keymap.set("n", "<leader>ar", runner.attach)
 vim.keymap.set("n", "<leader>kr", runner.kill)
@@ -200,7 +197,7 @@ keymap("n", "<Leader>gB", ":Telescope git_branches<CR>", opts)
 
 -- Vim Test
 vim.g["test#custom_strategies"] = { runner = runner.send }
-vim.g["test#strategy"] = vim.env.TMUX and "vtr" or "runner"
+vim.g["test#strategy"] = "runner"
 vim.g['test#go#gotest#options'] = '-v'
 
 keymap("n", "<leader>tn", ":TestNearest<CR>", opts)

@@ -2,10 +2,10 @@ gui:
   sidePanelWidth: 0.25
   mouseEvents: false
 os:
-  # In the container there is no xclip/xsel, so copy via OSC 52 — tmux
-  # (set-clipboard on) intercepts it and forwards it to the host terminal.
+  # In the container there is no xclip/xsel, so copy via OSC 52,
+  # which the host terminal receives.
   # On macOS lazygit can reach the real clipboard, so skip the OSC 52 detour
-  # and its dependencies (tmux passthrough, terminal clipboard permission).
+  # and its dependency (terminal clipboard permission).
   copyToClipboardCmd: |
     if [ -e /.dockerenv ]; then
       printf "\033]52;c;%s\a" "$(printf '%s' {{text}} | base64 -w 0)" > /dev/tty
