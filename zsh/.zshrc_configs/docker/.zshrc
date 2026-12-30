@@ -26,11 +26,16 @@ alias ecc='cd /project/everything-claude-code'
 # SSH_AUTH_SOCK). Fall back to a per-container agent shared across
 # shells when the forwarded socket is missing or stale (e.g. after
 # `colima restart` without recreating the container).
-# ssh-add -l exit 2 = no agent reachable; 0/1 = agent is fine.
+# ssh-add -l exits 1 both for an empty agent and for a forwarded socket whose
+# agent on the Mac is gone, so tell them apart by the message.
 # Fallback socket lives in /tmp because ~/.ssh may be a bind-mount on a
 # filesystem (e.g. Docker Desktop grpcfuse) that doesn't support unix sockets.
+_ssh_agent_alive() {
+  local output
+  output=$(SSH_AUTH_SOCK="$1" ssh-add -l 2>&1) || [[ "$output" == *"no identities"* ]]
+}
 if [[ -z "$IS_SANDBOX" ]]; then
-  if SSH_AUTH_SOCK=/run/host-services/ssh-auth.sock ssh-add -l &>/dev/null; [[ $? -ne 2 ]]; then
+  if _ssh_agent_alive /run/host-services/ssh-auth.sock; then
     export SSH_AUTH_SOCK=/run/host-services/ssh-auth.sock
   else
     export SSH_AUTH_SOCK="/tmp/ssh-agent.$(id -u).sock"
@@ -38,8 +43,7 @@ if [[ -z "$IS_SANDBOX" ]]; then
     [[ -f "$_ssh_agent_lock" ]] || touch "$_ssh_agent_lock"
     (
       flock -n 9 || exit 0
-      ssh-add -l &>/dev/null
-      if [ $? -eq 2 ]; then
+      if ! _ssh_agent_alive "$SSH_AUTH_SOCK"; then
         rm -f "$SSH_AUTH_SOCK"
         eval $(ssh-agent -a "$SSH_AUTH_SOCK" -t 86400) >/dev/null
       fi
@@ -47,3 +51,4 @@ if [[ -z "$IS_SANDBOX" ]]; then
     unset _ssh_agent_lock
   fi
 fi
+unfunction _ssh_agent_alive

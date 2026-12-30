@@ -196,8 +196,11 @@ function cs() {
   # has cores freezes under load.
   local cpus=$(( $(sysctl -n hw.ncpu) - 2 ))
   local memory=$(( $(sysctl -n hw.memsize) / 1024 ** 3 / 2 ))
-  # --ssh-agent: e3 uses the Mac's ssh keys through the forwarded agent
-  colima start -c $cpus -m $memory -d 120 --ssh-agent --vm-type vz --vz-rosetta --mount-type virtiofs
+  # --ssh-agent: e3 uses the Mac's ssh keys through the forwarded agent.
+  # Rex gives each pane its own SSH_AUTH_SOCK, which may not outlive the pane, so
+  # hand colima the login session's agent instead.
+  local agent_sock=$(launchctl getenv SSH_AUTH_SOCK)
+  SSH_AUTH_SOCK=${agent_sock:-$SSH_AUTH_SOCK} colima start -c $cpus -m $memory -d 120 --ssh-agent --vm-type vz --vz-rosetta --mount-type virtiofs
 }
 
 cs-amoeba() {
