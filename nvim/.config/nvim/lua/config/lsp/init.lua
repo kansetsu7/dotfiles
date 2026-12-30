@@ -24,15 +24,6 @@ vim.diagnostic.config {
   },
 }
 
--- LSP handlers
-vim.lsp.handlers["textDocument/hover"] = vim.lsp.with(vim.lsp.handlers.hover, {
-  border = "rounded",
-})
-
-vim.lsp.handlers["textDocument/signatureHelp"] = vim.lsp.with(vim.lsp.handlers.signature_help, {
-  border = "rounded",
-})
-
 -- LspAttach autocmd (replaces on_attach)
 vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("UserLspConfig", { clear = true }),
@@ -44,13 +35,13 @@ vim.api.nvim_create_autocmd("LspAttach", {
     local keymap = vim.keymap.set
     local opts = { noremap = true, silent = true, buffer = bufnr }
 
-    keymap("n", "K", vim.lsp.buf.hover, opts)
+    keymap("n", "K", function() vim.lsp.buf.hover({ border = "rounded" }) end, opts)
     keymap("n", "gD", vim.lsp.buf.declaration, opts)
     keymap("n", "gd", vim.lsp.buf.definition, opts)
     keymap("n", "<localleader>li", "<cmd>lua require('telescope.builtin').lsp_implementations()<cr>", opts)
     keymap("n", "<localleader>lr", "<cmd>lua require('telescope.builtin').lsp_references()<cr>", opts)
     keymap("n", "<localleader>lt", vim.lsp.buf.type_definition, opts)
-    keymap("n", "<localleader>lh", vim.lsp.buf.signature_help, opts)
+    keymap("n", "<localleader>lh", function() vim.lsp.buf.signature_help({ border = "rounded" }) end, opts)
     keymap("n", "<localleader>ln", vim.lsp.buf.rename, opts)
     keymap({ "v", "n" }, "<localleader>la", vim.lsp.buf.code_action, opts)
     keymap("n", "<localleader>lf", vim.lsp.buf.format, opts)
